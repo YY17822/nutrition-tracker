@@ -76,8 +76,15 @@
   .progress-fill.warn{background:var(--warn)}
   .progress-fill.over{background:var(--danger)}
 
+  /* Date Nav */
+  .date-nav{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0}
+  .date-nav-arrow{width:36px;height:36px;border-radius:var(--r-full);border:1px solid var(--border);background:var(--surface);font-size:22px;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
+  .date-nav-arrow:active{background:var(--surface2)}
+  .date-nav-title{font-size:15px;font-weight:700;color:var(--text);cursor:pointer;padding:6px 12px;border-radius:var(--r-full);border:1px solid var(--border);background:var(--surface)}
+  .date-nav-title:active{background:var(--surface2)}
+
   /* Date Scroller */
-  .date-scroller{padding:14px 16px 0;overflow-x:auto;scrollbar-width:none}
+  .date-scroller{padding:10px 16px 0;overflow-x:auto;scrollbar-width:none}
   .date-scroller::-webkit-scrollbar{display:none}
   .date-row{display:flex;gap:8px;width:max-content}
   .date-chip{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:var(--r);cursor:pointer;border:1px solid transparent;min-width:50px;transition:all 0.15s}
@@ -87,6 +94,8 @@
   .date-num{font-size:18px;font-weight:800;color:var(--text);line-height:1.2}
   .date-chip.active .date-dow,.date-chip.active .date-num{color:#fff}
   .date-chip.today:not(.active) .date-num{color:var(--accent)}
+  .date-chip.has-data::after{content:'·';display:block;font-size:16px;color:var(--accent-mid);line-height:0.5;margin-top:2px}
+  .date-chip.active.has-data::after{color:rgba(255,255,255,0.7)}
 
   /* Quick Food */
   .quick-scroll{overflow-x:auto;scrollbar-width:none;padding:14px 16px 0}
@@ -214,6 +223,11 @@
       <!-- Nutrition Cards -->
       <div class="nut-grid" id="nut-cards"></div>
       <!-- Date Scroller -->
+      <div class="date-nav">
+        <button class="date-nav-arrow" onclick="changeMonth(-1)">‹</button>
+        <span class="date-nav-title" id="date-nav-title" onclick="goToday()"></span>
+        <button class="date-nav-arrow" onclick="changeMonth(1)">›</button>
+      </div>
       <div class="date-scroller"><div class="date-row" id="date-row"></div></div>
       <!-- Quick Add -->
       <div class="section"><div class="section-label">快速加入</div></div>
@@ -427,6 +441,8 @@ let state = {
   qmFood: null,
   qmQty: 1,
   qmMeal: '早餐',
+  browseYear: new Date().getFullYear(),
+  browseMonth: new Date().getMonth(), // 0-indexed
 };
 
 // ─── Storage ─────────────────────────────────────────────
@@ -498,20 +514,53 @@ function renderDates() {
   const row = document.getElementById('date-row');
   row.innerHTML = '';
   const today = new Date();
+  const todayStr_ = todayStr();
   const dows = ['日','一','二','三','四','五','六'];
-  for (let i = -6; i <= 1; i++) {
-    const d = new Date(today); d.setDate(today.getDate() + i);
-    const str = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    const isToday = i === 0;
+  const year = state.browseYear;
+  const month = state.browseMonth;
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+
+  // Title
+  document.getElementById('date-nav-title').textContent = `${year}年 ${month+1}月`;
+
+  let selectedChip = null;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month, day);
+    const str = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const isToday = str === todayStr_;
     const isSelected = str === state.selectedDate;
+    const hasData = (dailyLogs[str] || []).length > 0;
     const chip = document.createElement('div');
-    chip.className = 'date-chip' + (isSelected ? ' active' : '') + (isToday && !isSelected ? ' today' : '');
-    chip.innerHTML = `<span class="date-dow">${dows[d.getDay()]}</span><span class="date-num">${d.getDate()}</span>`;
-    chip.onclick = () => { state.selectedDate = str; renderAll(); scrollToSelected(); };
+    chip.className = 'date-chip'
+      + (isSelected ? ' active' : '')
+      + (isToday && !isSelected ? ' today' : '')
+      + (hasData ? ' has-data' : '');
+    chip.innerHTML = `<span class="date-dow">${dows[d.getDay()]}</span><span class="date-num">${day}</span>`;
+    chip.onclick = () => { state.selectedDate = str; renderNutCards(); renderFoodList(); renderDates(); };
     row.appendChild(chip);
-    if (isSelected) setTimeout(() => chip.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' }), 100);
+    if (isSelected) selectedChip = chip;
   }
+  if (selectedChip) setTimeout(() => selectedChip.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' }), 80);
 }
+
+function changeMonth(dir) {
+  let m = state.browseMonth + dir;
+  let y = state.browseYear;
+  if (m > 11) { m = 0; y++; }
+  if (m < 0) { m = 11; y--; }
+  state.browseMonth = m;
+  state.browseYear = y;
+  renderDates();
+}
+
+function goToday() {
+  const now = new Date();
+  state.browseYear = now.getFullYear();
+  state.browseMonth = now.getMonth();
+  state.selectedDate = todayStr();
+  renderNutCards(); renderFoodList(); renderDates();
+}
+
 function scrollToSelected() { renderDates(); renderNutCards(); renderFoodList(); }
 
 // ─── Nutrition Cards ──────────────────────────────────────
