@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>增肌紀錄</title>
+<link rel="manifest" href="data:application/json,{}">
+<link rel="apple-touch-icon" id="apple-icon" href="">
+<script>
+(function(){
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const ctx = c.getContext('2d');
+  // 深綠背景
+  ctx.fillStyle = '#2d6a4f';
+  const r = 100;
+  ctx.beginPath();
+  ctx.moveTo(r,0);ctx.lineTo(512-r,0);ctx.arcTo(512,0,512,r,r);
+  ctx.lineTo(512,512-r);ctx.arcTo(512,512,512-r,512,r);
+  ctx.lineTo(r,512);ctx.arcTo(0,512,0,512-r,r);
+  ctx.lineTo(0,r);ctx.arcTo(0,0,r,0,r);
+  ctx.closePath();ctx.fill();
+  // 龍蝦 emoji
+  ctx.font = '300px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🦞', 256, 256);
+  document.getElementById('apple-icon').href = c.toDataURL('image/png');
+})();
+</script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#f5f5f0;--surface:#ffffff;--surface2:#f0efe9;
+    --text:#1a1a18;--text2:#6b6b65;--text3:#9b9b95;
+    --accent:#2d6a4f;--accent-light:#e8f5ee;--accent-mid:#52b788;
+    --warn:#e07b3a;--warn-light:#fff3eb;
+    --danger:#c0392b;--danger-light:#fdecea;
+    --border:#e8e7e1;--border2:#d4d3cc;
+    --r:14px;--r-sm:8px;--r-full:999px;
+    --shadow:0 2px 12px rgba(0,0,0,0.07);
+    --font:'Noto Sans TC',system-ui,sans-serif;
+  }
+  html,body{height:100%;background:var(--bg);font-family:var(--font);font-size:15px;color:var(--text);overscroll-behavior:none}
+  #app{max-width:430px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+  
+  /* TopBar */
+  .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:10}
+  .topbar-title{font-size:17px;font-weight:700;color:var(--text);letter-spacing:-0.3px}
+  .topbar-btn{width:38px;height:38px;border-radius:var(--r-full);border:none;background:var(--surface2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--text2)}
+  .topbar-btn:active{opacity:0.7}
+
+  /* Pages */
+  .pages{flex:1;overflow:hidden;position:relative}
+  .page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-bottom:80px;-webkit-overflow-scrolling:touch}
+  .page.hidden{display:none}
+
+  /* Drawer */
+  .drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:40;opacity:0;pointer-events:none;transition:opacity 0.25s}
+  .drawer-overlay.open{opacity:1;pointer-events:all}
+  .drawer{position:fixed;top:0;right:-280px;bottom:0;width:280px;background:var(--surface);z-index:50;padding:56px 0 32px;transition:right 0.28s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
+  .drawer.open{right:0}
+  .drawer-header{padding:0 20px 20px;border-bottom:1px solid var(--border)}
+  .drawer-logo{font-size:20px;font-weight:800;color:var(--accent);letter-spacing:-0.5px}
+  .drawer-sub{font-size:12px;color:var(--text3);margin-top:2px}
+  .drawer-nav{padding:12px 0;flex:1}
+  .drawer-item{display:flex;align-items:center;gap:12px;padding:14px 20px;cursor:pointer;font-size:15px;color:var(--text2);border:none;background:none;width:100%;text-align:left;transition:background 0.15s}
+  .drawer-item:active{background:var(--surface2)}
+  .drawer-item.active{color:var(--accent);font-weight:600;background:var(--accent-light)}
+  .drawer-item-icon{font-size:20px;width:24px;text-align:center}
+
+  /* Bottom Nav */
+  .bottom-nav{position:absolute;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:3px;cursor:pointer;border:none;background:none;color:var(--text3);font-size:10px;font-family:var(--font);transition:color 0.15s}
+  .nav-item.active{color:var(--accent)}
+  .nav-icon{font-size:22px}
+
+  /* Section */
+  .section{padding:16px 16px 0}
+  .section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:10px}
+
+  /* Nutrition Cards */
+  .nut-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px 0}
+  .nut-card{background:var(--surface);border-radius:var(--r);padding:14px;border:1px solid var(--border)}
+  .nut-card.highlight{background:var(--accent-light);border-color:rgba(45,106,79,0.15)}
+  .nut-card-name{font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px}
+  .nut-card-val{font-size:22px;font-weight:800;color:var(--text);line-height:1;letter-spacing:-0.5px}
+  .nut-card-val span{font-size:13px;font-weight:400;color:var(--text3);margin-left:1px}
+  .nut-card-goal{font-size:11px;color:var(--text3);margin-top:3px}
+  .nut-card-rem{font-size:11px;margin-top:5px;font-weight:600}
+  .rem-ok{color:var(--accent)}
+  .rem-warn{color:var(--warn)}
+  .rem-over{color:var(--danger)}
+  .progress-bar{height:5px;background:var(--border);border-radius:var(--r-full);margin-top:8px;overflow:hidden}
+  .progress-fill{height:100%;border-radius:var(--r-full);transition:width 0.4s ease;background:var(--accent-mid)}
+  .progress-fill.warn{background:var(--warn)}
+  .progress-fill.over{background:var(--danger)}
+
+  /* Date Nav */
+  .date-nav{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0}
+  .date-nav-arrow{width:36px;height:36px;border-radius:var(--r-full);border:1px solid var(--border);background:var(--surface);font-size:22px;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
+  .date-nav-arrow:active{background:var(--surface2)}
+  .date-nav-title{font-size:15px;font-weight:700;color:var(--text);cursor:pointer;padding:6px 12px;border-radius:var(--r-full);border:1px solid var(--border);background:var(--surface)}
+  .date-nav-title:active{background:var(--surface2)}
+
+  /* Date Scroller */
+  .date-scroller{padding:10px 16px 0;overflow-x:auto;scrollbar-width:none}
+  .date-scroller::-webkit-scrollbar{display:none}
+  .date-row{display:flex;gap:8px;width:max-content}
+  .date-chip{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:var(--r);cursor:pointer;border:1px solid transparent;min-width:50px;transition:all 0.15s}
+  .date-chip:active{opacity:0.7}
+  .date-chip.active{background:var(--accent);border-color:var(--accent)}
+  .date-dow{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px}
+  .date-num{font-size:18px;font-weight:800;color:var(--text);line-height:1.2}
+  .date-chip.active .date-dow,.date-chip.active .date-num{color:#fff}
+  .date-chip.today:not(.active) .date-num{color:var(--accent)}
+  .date-chip.has-data::after{content:'·';display:block;font-size:16px;color:var(--accent-mid);line-height:0.5;margin-top:2px}
+  .date-chip.active.has-data::after{color:rgba(255,255,255,0.7)}
+
+  /* Quick Food */
+  .quick-scroll{overflow-x:auto;scrollbar-width:none;padding:14px 16px 0}
+  .quick-scroll::-webkit-scrollbar{display:none}
+  .quick-row{display:flex;gap:8px;width:max-content}
+  .quick-chip{display:flex;flex-direction:column;align-items:center;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;min-width:72px;user-select:none;transition:all 0.15s}
+  .quick-chip:active{background:var(--accent-light);border-color:var(--accent-mid);transform:scale(0.95)}
+  .quick-chip-name{font-size:13px;font-weight:700;color:var(--text)}
+  .quick-chip-cal{font-size:10px;color:var(--text3);margin-top:2px}
+
+  /* Food List */
+  .food-list{padding:14px 16px 0}
+  .food-group{margin-bottom:12px}
+  .food-group-name{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;padding:0 2px}
+  .food-item{background:var(--surface);border-radius:var(--r-sm);border:1px solid var(--border);margin-bottom:6px;overflow:hidden;position:relative;transition:transform 0.2s}
+  .food-item-inner{display:flex;align-items:center;padding:12px 14px;gap:10px}
+  .food-item-info{flex:1;min-width:0}
+  .food-item-name{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .food-item-macros{font-size:11px;color:var(--text3);margin-top:2px}
+  .food-item-cal{font-size:14px;font-weight:700;color:var(--accent);white-space:nowrap}
+  .food-item-actions{display:flex;gap:6px}
+  .food-action-btn{width:30px;height:30px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--text2)}
+  .food-action-btn:active{opacity:0.6}
+  .food-action-btn.del{color:var(--danger);border-color:rgba(192,57,43,0.2);background:var(--danger-light)}
+
+  /* Add Food Form */
+  .add-form{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:16px;margin:14px 16px 0}
+  .add-form-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+  .form-group{margin-bottom:12px}
+  .form-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px;display:block}
+  .form-input{width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:var(--r-sm);font-size:15px;font-family:var(--font);color:var(--text);background:var(--surface);outline:none;transition:border-color 0.15s}
+  .form-input:focus{border-color:var(--accent)}
+  .form-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .calc-kcal{background:var(--accent-light);border-radius:var(--r-sm);padding:10px 12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .calc-kcal-label{font-size:12px;color:var(--accent);font-weight:600}
+  .calc-kcal-val{font-size:18px;font-weight:800;color:var(--accent)}
+  .btn{padding:12px 20px;border-radius:var(--r-sm);border:none;font-size:15px;font-weight:700;font-family:var(--font);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.15s;width:100%}
+  .btn:active{transform:scale(0.97)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-secondary{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+  .btn-sm{padding:8px 14px;font-size:13px;width:auto;border-radius:var(--r-sm)}
+
+  /* Meal toggle */
+  .meal-select{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .meal-badge{padding:5px 12px;border-radius:var(--r-full);border:1px solid var(--border2);font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);background:var(--surface);transition:all 0.15s}
+  .meal-badge.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s}
+  .modal-overlay.open{opacity:1;pointer-events:all}
+  .modal{background:var(--surface);border-radius:var(--r) var(--r) 0 0;width:100%;max-width:430px;padding:20px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform 0.28s cubic-bezier(.4,0,.2,1)}
+  .modal-overlay.open .modal{transform:translateY(0)}
+  .modal-title{font-size:17px;font-weight:800;color:var(--text);margin-bottom:16px}
+  .modal-handle{width:36px;height:4px;background:var(--border2);border-radius:var(--r-full);margin:0 auto 16px}
+  .qty-row{display:flex;gap:8px;margin-bottom:16px}
+  .qty-btn{flex:1;padding:12px;border-radius:var(--r-sm);border:1px solid var(--border2);background:var(--surface2);font-size:15px;font-weight:700;color:var(--text2);cursor:pointer;text-align:center;transition:all 0.15s}
+  .qty-btn:active{background:var(--accent-light)}
+  .qty-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  /* Settings Page */
+  .settings-card{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);margin:14px 16px 0;padding:16px}
+  .settings-card-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:14px}
+  .settings-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .settings-row-label{flex:1;font-size:13px;color:var(--text2)}
+  .settings-row-input{width:80px;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r-sm);font-size:14px;font-weight:600;color:var(--text);background:var(--surface);outline:none;text-align:right;font-family:var(--font)}
+  .settings-row-unit{font-size:12px;color:var(--text3);min-width:24px}
+  .tdee-box{background:var(--accent-light);border-radius:var(--r-sm);padding:14px;margin-top:12px}
+  .tdee-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .tdee-row:last-child{margin-bottom:0}
+  .tdee-label{font-size:12px;color:var(--accent)}
+  .tdee-val{font-size:15px;font-weight:800;color:var(--accent)}
+  .activity-select{width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:var(--r-sm);font-size:14px;font-family:var(--font);color:var(--text);background:var(--surface);outline:none}
+
+  /* Report Page */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px 0}
+  .stat-card{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:14px}
+  .stat-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3);margin-bottom:6px}
+  .stat-val{font-size:22px;font-weight:800;color:var(--text);letter-spacing:-0.5px}
+  .stat-unit{font-size:12px;font-weight:400;color:var(--text3)}
+  .stat-sub{font-size:11px;color:var(--text3);margin-top:3px}
+  .chart-area{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);margin:14px 16px 0;padding:16px}
+  .chart-title{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:12px}
+  .mini-chart{height:100px;display:flex;align-items:flex-end;gap:4px}
+  .chart-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .chart-bar{border-radius:3px 3px 0 0;width:100%;background:var(--accent-mid);min-height:4px;transition:height 0.4s ease}
+  .chart-bar.protein{background:#52b788}
+  .chart-bar.calories{background:#e07b3a}
+  .chart-day{font-size:9px;color:var(--text3);text-align:center}
+
+  /* Common Foods Page */
+  .common-food-item{background:var(--surface);border-radius:var(--r-sm);border:1px solid var(--border);margin-bottom:8px;overflow:hidden}
+  .common-food-inner{display:flex;align-items:center;padding:12px 14px;gap:10px}
+  .common-food-icon{width:36px;height:36px;border-radius:var(--r-sm);background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .common-food-info{flex:1}
+  .common-food-name{font-size:14px;font-weight:600;color:var(--text)}
+  .common-food-macros{font-size:11px;color:var(--text3);margin-top:2px}
+  .common-food-actions{display:flex;gap:6px}
+
+  /* Empty State */
+  .empty{text-align:center;padding:32px 20px;color:var(--text3)}
+  .empty-icon{font-size:40px;margin-bottom:10px}
+  .empty-text{font-size:13px;line-height:1.5}
+
+  /* Toast */
+  .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 18px;border-radius:var(--r-full);font-size:13px;font-weight:600;z-index:100;opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  select.activity-select option{background:var(--surface)}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="app">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">增肌紀錄</div>
+    <button class="topbar-btn" onclick="toggleDrawer()" aria-label="選單">☰</button>
+  </div>
+
+  <!-- Pages Container -->
+  <div class="pages">
+    <!-- HOME PAGE -->
+    <div class="page" id="page-home">
+      <!-- Nutrition Cards -->
+      <div class="nut-grid" id="nut-cards"></div>
+      <!-- Date Scroller -->
+      <div class="date-nav">
+        <button class="date-nav-arrow" onclick="changeMonth(-1)">‹</button>
+        <span class="date-nav-title" id="date-nav-title" onclick="goToday()"></span>
+        <button class="date-nav-arrow" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="date-scroller"><div class="date-row" id="date-row"></div></div>
+      <!-- Quick Add -->
+      <div class="section"><div class="section-label">快速加入</div></div>
+      <div class="quick-scroll"><div class="quick-row" id="quick-row"></div></div>
+      <!-- Add Food Form -->
+      <div class="add-form">
+        <div class="add-form-title">✏️ 手動新增食物</div>
+        <div class="form-group">
+          <label class="form-label">食物名稱</label>
+          <input class="form-input" id="f-name" placeholder="例：雞胸肉" type="text">
+        </div>
+        <div class="meal-select" id="meal-select"></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">蛋白質 g</label>
+            <input class="form-input" id="f-protein" type="number" min="0" step="0.1" placeholder="0" oninput="calcKcal()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">碳水 g</label>
+            <input class="form-input" id="f-carbs" type="number" min="0" step="0.1" placeholder="0" oninput="calcKcal()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">脂肪 g</label>
+            <input class="form-input" id="f-fat" type="number" min="0" step="0.1" placeholder="0" oninput="calcKcal()">
+          </div>
+        </div>
+        <div class="calc-kcal">
+          <span class="calc-kcal-label">🔥 熱量（自動計算）</span>
+          <span class="calc-kcal-val" id="calc-kcal-val">0 kcal</span>
+        </div>
+        <button class="btn btn-primary" onclick="addFood()">＋ 加入今日</button>
+      </div>
+      <!-- Food List -->
+      <div class="food-list" id="food-list-container">
+        <div class="section-label" style="padding:0 2px;margin-bottom:10px">今日食物</div>
+        <div id="food-list"></div>
+      </div>
+    </div>
+
+    <!-- COMMON FOODS PAGE -->
+    <div class="page hidden" id="page-common">
+      <div class="section" style="padding-bottom:0">
+        <div class="section-label">常用食物設定</div>
+      </div>
+      <div class="add-form">
+        <div class="add-form-title">➕ 新增常用食物</div>
+        <div class="form-group">
+          <label class="form-label">食物名稱</label>
+          <input class="form-input" id="cf-name" placeholder="例：我的蛋白飲" type="text">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">蛋白質 g</label>
+            <input class="form-input" id="cf-protein" type="number" min="0" step="0.1" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">碳水 g</label>
+            <input class="form-input" id="cf-carbs" type="number" min="0" step="0.1" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">脂肪 g</label>
+            <input class="form-input" id="cf-fat" type="number" min="0" step="0.1" placeholder="0">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addCommonFood()">儲存常用食物</button>
+      </div>
+      <div class="section" style="padding-top:14px">
+        <div class="section-label">已儲存食物</div>
+        <div id="common-food-list"></div>
+      </div>
+    </div>
+
+    <!-- REPORT PAGE -->
+    <div class="page hidden" id="page-report">
+      <div class="section"><div class="section-label">七日統計</div></div>
+      <div class="stat-grid" id="stat-grid"></div>
+      <div class="chart-area">
+        <div class="chart-title">每日熱量（近7天）</div>
+        <div class="mini-chart" id="cal-chart"></div>
+      </div>
+      <div class="chart-area">
+        <div class="chart-title">每日蛋白質（近7天）</div>
+        <div class="mini-chart" id="prot-chart"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS PAGE -->
+    <div class="page hidden" id="page-settings">
+      <div class="section"><div class="section-label">每日目標</div></div>
+      <div class="settings-card">
+        <div class="settings-card-title">📊 營養目標</div>
+        <div class="settings-row">
+          <span class="settings-row-label">蛋白質</span>
+          <input class="settings-row-input" id="g-protein" type="number" value="160" oninput="saveGoals()">
+          <span class="settings-row-unit">g</span>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label">碳水</span>
+          <input class="settings-row-input" id="g-carbs" type="number" value="350" oninput="saveGoals()">
+          <span class="settings-row-unit">g</span>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label">脂肪</span>
+          <input class="settings-row-input" id="g-fat" type="number" value="70" oninput="saveGoals()">
+          <span class="settings-row-unit">g</span>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label">熱量</span>
+          <input class="settings-row-input" id="g-calories" type="number" value="2900" oninput="saveGoals()">
+          <span class="settings-row-unit">kcal</span>
+        </div>
+      </div>
+      <div class="section" style="padding-top:14px"><div class="section-label">個人資料</div></div>
+      <div class="settings-card">
+        <div class="settings-card-title">👤 基本資料</div>
+        <div class="settings-row">
+          <span class="settings-row-label">身高</span>
+          <input class="settings-row-input" id="p-height" type="number" value="175" oninput="calcTDEE()">
+          <span class="settings-row-unit">cm</span>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label">體重</span>
+          <input class="settings-row-input" id="p-weight" type="number" value="70" oninput="calcTDEE()">
+          <span class="settings-row-unit">kg</span>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label">年齡</span>
+          <input class="settings-row-input" id="p-age" type="number" value="25" oninput="calcTDEE()">
+          <span class="settings-row-unit">歲</span>
+        </div>
+        <div class="settings-row" style="align-items:flex-start;flex-direction:column;gap:6px">
+          <span class="settings-row-label">活動量</span>
+          <select class="activity-select" id="p-activity" onchange="calcTDEE()">
+            <option value="1.2">久坐（幾乎不運動）</option>
+            <option value="1.375">輕度（每週1-3次）</option>
+            <option value="1.55" selected>中度（每週3-5次）</option>
+            <option value="1.725">高度（每週6-7次）</option>
+            <option value="1.9">極高（體力勞動/雙次練）</option>
+          </select>
+        </div>
+        <div class="tdee-box" id="tdee-box">
+          <div class="tdee-row"><span class="tdee-label">BMR（基礎代謝）</span><span class="tdee-val" id="bmr-val">—</span></div>
+          <div class="tdee-row"><span class="tdee-label">TDEE（每日消耗）</span><span class="tdee-val" id="tdee-val">—</span></div>
+          <div class="tdee-row"><span class="tdee-label">增肌建議攝取（+300）</span><span class="tdee-val" id="bulk-val">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="switchPage('home')">
+      <span class="nav-icon">🏠</span><span>首頁</span>
+    </button>
+    <button class="nav-item" id="nav-common" onclick="switchPage('common')">
+      <span class="nav-icon">⭐</span><span>常用食物</span>
+    </button>
+    <button class="nav-item" id="nav-report" onclick="switchPage('report')">
+      <span class="nav-icon">📊</span><span>報告</span>
+    </button>
+    <button class="nav-item" id="nav-settings" onclick="switchPage('settings')">
+      <span class="nav-icon">⚙️</span><span>設定</span>
+    </button>
+  </div>
+</div>
+
+<!-- Drawer -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="toggleDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <div class="drawer-logo">💪 增肌紀錄</div>
+    <div class="drawer-sub">Muscle Building Tracker</div>
+  </div>
+  <nav class="drawer-nav">
+    <button class="drawer-item active" id="di-home" onclick="switchPage('home');toggleDrawer()"><span class="drawer-item-icon">🏠</span>首頁</button>
+    <button class="drawer-item" id="di-common" onclick="switchPage('common');toggleDrawer()"><span class="drawer-item-icon">⭐</span>常用食物設定</button>
+    <button class="drawer-item" id="di-report" onclick="switchPage('report');toggleDrawer()"><span class="drawer-item-icon">📊</span>紀錄報告</button>
+    <button class="drawer-item" id="di-settings" onclick="switchPage('settings');toggleDrawer()"><span class="drawer-item-icon">⚙️</span>設定</button>
+  </nav>
+</div>
+
+<!-- Quick Food Modal -->
+<div class="modal-overlay" id="quick-modal" onclick="closeQuickModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="qm-title">快速加入</div>
+    <div class="meal-select" id="qm-meal-select"></div>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:10px">選擇份量：</p>
+    <div class="qty-row">
+      <div class="qty-btn active" onclick="selectQty(0.5)">×½</div>
+      <div class="qty-btn active" onclick="selectQty(1)" id="qty-1">×1</div>
+      <div class="qty-btn" onclick="selectQty(1.5)">×1.5</div>
+      <div class="qty-btn" onclick="selectQty(2)">×2</div>
+      <div class="qty-btn" onclick="selectQty(3)">×3</div>
+    </div>
+    <div class="calc-kcal" id="qm-preview"></div>
+    <button class="btn btn-primary" onclick="confirmQuickAdd()">加入今日</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────
+const MEALS = ['早餐','午餐','晚餐','點心','其他'];
+let state = {
+  currentPage: 'home',
+  selectedDate: todayStr(),
+  selectedMeal: '早餐',
+  qmFood: null,
+  qmQty: 1,
+  qmMeal: '早餐',
+  browseYear: new Date().getFullYear(),
+  browseMonth: new Date().getMonth(), // 0-indexed
+};
+
+// ─── Storage ─────────────────────────────────────────────
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+
+let goals = load('goals', { protein:160, carbs:350, fat:70, calories:2900 });
+let profile = load('profile', { height:175, weight:70, age:25, activity:1.55 });
+let commonFoods = load('commonFoods', [
+  { id:'cf1', name:'雞胸肉', protein:31, carbs:0, fat:3.6, emoji:'🍗' },
+  { id:'cf2', name:'白飯', protein:2.7, carbs:28, fat:0.3, emoji:'🍚' },
+  { id:'cf3', name:'蛋白飲', protein:35, carbs:40, fat:10, emoji:'🥤' },
+  { id:'cf4', name:'茶葉蛋', protein:7, carbs:1, fat:5, emoji:'🥚' },
+  { id:'cf5', name:'地瓜', protein:1.6, carbs:20, fat:0.1, emoji:'🍠' },
+]);
+let dailyLogs = load('dailyLogs', {}); // { 'YYYY-MM-DD': [{ id, name, protein, carbs, fat, calories, meal }] }
+
+// ─── Helpers ─────────────────────────────────────────────
+function todayStr() {
+  const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function fmt(n) { return Math.round(n*10)/10; }
+function kcalFromMacros(p,c,f) { return Math.round(p*4 + c*4 + f*9); }
+function uuid() { return Date.now().toString(36)+Math.random().toString(36).slice(2); }
+
+function getLog(date) { return dailyLogs[date] || []; }
+function saveLog(date, items) { dailyLogs[date] = items; save('dailyLogs', dailyLogs); }
+
+function getTotals(date) {
+  const items = getLog(date);
+  return items.reduce((acc, it) => {
+    acc.protein += it.protein; acc.carbs += it.carbs; acc.fat += it.fat; acc.calories += it.calories;
+    return acc;
+  }, { protein:0, carbs:0, fat:0, calories:0 });
+}
+
+// ─── Toast ────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ─── Drawer ──────────────────────────────────────────────
+function toggleDrawer() {
+  document.getElementById('drawer').classList.toggle('open');
+  document.getElementById('drawer-overlay').classList.toggle('open');
+}
+
+// ─── Page switching ───────────────────────────────────────
+function switchPage(name) {
+  state.currentPage = name;
+  const titles = { home:'增肌紀錄', common:'常用食物設定', report:'紀錄報告', settings:'設定' };
+  document.getElementById('page-title').textContent = titles[name];
+  ['home','common','report','settings'].forEach(p => {
+    document.getElementById('page-'+p).classList.toggle('hidden', p !== name);
+    document.getElementById('nav-'+p).classList.toggle('active', p === name);
+    document.getElementById('di-'+p).classList.toggle('active', p === name);
+  });
+  if (name === 'report') renderReport();
+  if (name === 'settings') loadSettings();
+  if (name === 'common') renderCommonFoods();
+}
+
+// ─── Date Scroller ────────────────────────────────────────
+function renderDates() {
+  const row = document.getElementById('date-row');
+  row.innerHTML = '';
+  const today = new Date();
+  const todayStr_ = todayStr();
+  const dows = ['日','一','二','三','四','五','六'];
+  const year = state.browseYear;
+  const month = state.browseMonth;
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+
+  // Title
+  document.getElementById('date-nav-title').textContent = `${year}年 ${month+1}月`;
+
+  let selectedChip = null;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month, day);
+    const str = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const isToday = str === todayStr_;
+    const isSelected = str === state.selectedDate;
+    const hasData = (dailyLogs[str] || []).length > 0;
+    const chip = document.createElement('div');
+    chip.className = 'date-chip'
+      + (isSelected ? ' active' : '')
+      + (isToday && !isSelected ? ' today' : '')
+      + (hasData ? ' has-data' : '');
+    chip.innerHTML = `<span class="date-dow">${dows[d.getDay()]}</span><span class="date-num">${day}</span>`;
+    chip.onclick = () => { state.selectedDate = str; renderNutCards(); renderFoodList(); renderDates(); };
+    row.appendChild(chip);
+    if (isSelected) selectedChip = chip;
+  }
+  if (selectedChip) setTimeout(() => selectedChip.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' }), 80);
+}
+
+function changeMonth(dir) {
+  let m = state.browseMonth + dir;
+  let y = state.browseYear;
+  if (m > 11) { m = 0; y++; }
+  if (m < 0) { m = 11; y--; }
+  state.browseMonth = m;
+  state.browseYear = y;
+  renderDates();
+}
+
+function goToday() {
+  const now = new Date();
+  state.browseYear = now.getFullYear();
+  state.browseMonth = now.getMonth();
+  state.selectedDate = todayStr();
+  renderNutCards(); renderFoodList(); renderDates();
+}
+
+function scrollToSelected() { renderDates(); renderNutCards(); renderFoodList(); }
+
+// ─── Nutrition Cards ──────────────────────────────────────
+function renderNutCards() {
+  const totals = getTotals(state.selectedDate);
+  const defs = [
+    { key:'protein', name:'蛋白質', unit:'g', goal: goals.protein, val: fmt(totals.protein) },
+    { key:'carbs', name:'碳水', unit:'g', goal: goals.carbs, val: fmt(totals.carbs) },
+    { key:'fat', name:'脂肪', unit:'g', goal: goals.fat, val: fmt(totals.fat) },
+    { key:'calories', name:'熱量', unit:'kcal', goal: goals.calories, val: Math.round(totals.calories) },
+  ];
+  const container = document.getElementById('nut-cards');
+  container.innerHTML = defs.map(d => {
+    const pct = Math.min((d.val / d.goal) * 100, 100);
+    const rem = d.goal - d.val;
+    const over = rem < 0;
+    const warn = pct >= 90 && !over;
+    const remClass = over ? 'rem-over' : warn ? 'rem-warn' : 'rem-ok';
+    const fillClass = over ? 'over' : warn ? 'warn' : '';
+    const remText = over ? `超出 ${fmt(Math.abs(rem))}${d.unit}` : `剩餘 ${fmt(rem)}${d.unit}`;
+    return `<div class="nut-card${d.key==='calories'?' highlight':''}">
+      <div class="nut-card-name">${d.name}</div>
+      <div class="nut-card-val">${d.val}<span>${d.unit}</span></div>
+      <div class="nut-card-goal">目標 ${d.goal}${d.unit}</div>
+      <div class="nut-card-rem ${remClass}">${remText}</div>
+      <div class="progress-bar"><div class="progress-fill ${fillClass}" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ─── Quick Food Row ───────────────────────────────────────
+function renderQuickRow() {
+  const row = document.getElementById('quick-row');
+  row.innerHTML = commonFoods.map(f => {
+    const kcal = kcalFromMacros(f.protein, f.carbs, f.fat);
+    return `<div class="quick-chip" onclick="openQuickModal('${f.id}')" oncontextmenu="return false">
+      <span style="font-size:22px">${f.emoji||'🍽️'}</span>
+      <span class="quick-chip-name">${f.name}</span>
+      <span class="quick-chip-cal">${kcal}kcal</span>
+    </div>`;
+  }).join('');
+}
+
+// ─── Meal Select Render ───────────────────────────────────
+function renderMealSelect(containerId, stateKey) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = MEALS.map(m =>
+    `<div class="meal-badge ${state[stateKey]===m?'active':''}" onclick="selectMeal('${stateKey}','${m}','${containerId}')">${m}</div>`
+  ).join('');
+}
+function selectMeal(stateKey, meal, containerId) {
+  state[stateKey] = meal;
+  renderMealSelect(containerId, stateKey);
+}
+
+// ─── Food List ────────────────────────────────────────────
+function renderFoodList() {
+  const items = getLog(state.selectedDate);
+  const container = document.getElementById('food-list');
+  if (!items.length) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">🍽️</div><div class="empty-text">今天還沒有紀錄<br>快速加入或手動新增食物</div></div>';
+    return;
+  }
+  const byMeal = {};
+  items.forEach(it => { if (!byMeal[it.meal]) byMeal[it.meal] = []; byMeal[it.meal].push(it); });
+  const order = MEALS.filter(m => byMeal[m]);
+  container.innerHTML = order.map(meal =>
+    `<div class="food-group">
+      <div class="food-group-name">${meal}</div>
+      ${byMeal[meal].map(it => `
+        <div class="food-item" id="fi-${it.id}">
+          <div class="food-item-inner">
+            <div class="food-item-info">
+              <div class="food-item-name">${it.name}</div>
+              <div class="food-item-macros">蛋白 ${fmt(it.protein)}g・碳水 ${fmt(it.carbs)}g・脂肪 ${fmt(it.fat)}g</div>
+            </div>
+            <div class="food-item-cal">${Math.round(it.calories)} kcal</div>
+            <div class="food-item-actions">
+              <div class="food-action-btn del" onclick="deleteFood('${it.id}')">🗑</div>
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>`
+  ).join('');
+}
+
+// ─── Add Food ─────────────────────────────────────────────
+function calcKcal() {
+  const p = parseFloat(document.getElementById('f-protein').value)||0;
+  const c = parseFloat(document.getElementById('f-carbs').value)||0;
+  const f = parseFloat(document.getElementById('f-fat').value)||0;
+  document.getElementById('calc-kcal-val').textContent = kcalFromMacros(p,c,f) + ' kcal';
+}
+
+function addFood() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { showToast('請輸入食物名稱'); return; }
+  const p = parseFloat(document.getElementById('f-protein').value)||0;
+  const c = parseFloat(document.getElementById('f-carbs').value)||0;
+  const f = parseFloat(document.getElementById('f-fat').value)||0;
+  const item = { id: uuid(), name, protein:p, carbs:c, fat:f, calories: kcalFromMacros(p,c,f), meal: state.selectedMeal };
+  const items = getLog(state.selectedDate);
+  items.push(item);
+  saveLog(state.selectedDate, items);
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-protein').value = '';
+  document.getElementById('f-carbs').value = '';
+  document.getElementById('f-fat').value = '';
+  document.getElementById('calc-kcal-val').textContent = '0 kcal';
+  showToast(`✅ 已加入：${name}`);
+  renderNutCards(); renderFoodList();
+}
+
+function deleteFood(id) {
+  const items = getLog(state.selectedDate).filter(it => it.id !== id);
+  saveLog(state.selectedDate, items);
+  showToast('已刪除');
+  renderNutCards(); renderFoodList();
+}
+
+// ─── Quick Modal ──────────────────────────────────────────
+function openQuickModal(foodId) {
+  state.qmFood = commonFoods.find(f => f.id === foodId);
+  state.qmQty = 1;
+  state.qmMeal = state.selectedMeal;
+  document.getElementById('qm-title').textContent = (state.qmFood.emoji||'🍽️') + ' ' + state.qmFood.name;
+  renderMealSelect('qm-meal-select', 'qmMeal');
+  updateQMPreview();
+  document.getElementById('quick-modal').classList.add('open');
+}
+function closeQuickModal(e) {
+  if (e.target === document.getElementById('quick-modal')) document.getElementById('quick-modal').classList.remove('open');
+}
+function selectQty(q) {
+  state.qmQty = q;
+  document.querySelectorAll('.qty-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  updateQMPreview();
+}
+function updateQMPreview() {
+  const f = state.qmFood; const q = state.qmQty;
+  const p = fmt(f.protein*q), c = fmt(f.carbs*q), fat = fmt(f.fat*q), kcal = kcalFromMacros(f.protein*q, f.carbs*q, f.fat*q);
+  document.getElementById('qm-preview').innerHTML = `<span style="font-size:12px;color:var(--accent)">蛋白 ${p}g・碳水 ${c}g・脂肪 ${fat}g</span><span style="font-size:16px;font-weight:800;color:var(--accent)">${kcal} kcal</span>`;
+}
+function confirmQuickAdd() {
+  const f = state.qmFood; const q = state.qmQty;
+  const item = {
+    id: uuid(),
+    name: q !== 1 ? `${f.name} ×${q}` : f.name,
+    protein: fmt(f.protein*q), carbs: fmt(f.carbs*q), fat: fmt(f.fat*q),
+    calories: kcalFromMacros(f.protein*q, f.carbs*q, f.fat*q),
+    meal: state.qmMeal
+  };
+  const items = getLog(state.selectedDate);
+  items.push(item);
+  saveLog(state.selectedDate, items);
+  document.getElementById('quick-modal').classList.remove('open');
+  showToast(`✅ 已加入：${item.name}`);
+  renderNutCards(); renderFoodList();
+}
+
+// ─── Common Foods ─────────────────────────────────────────
+function renderCommonFoods() {
+  const container = document.getElementById('common-food-list');
+  if (!commonFoods.length) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">⭐</div><div class="empty-text">尚無常用食物</div></div>';
+    return;
+  }
+  container.innerHTML = commonFoods.map(f => {
+    const kcal = kcalFromMacros(f.protein, f.carbs, f.fat);
+    return `<div class="common-food-item">
+      <div class="common-food-inner">
+        <div class="common-food-icon">${f.emoji||'🍽️'}</div>
+        <div class="common-food-info">
+          <div class="common-food-name">${f.name}</div>
+          <div class="common-food-macros">蛋白 ${f.protein}g・碳水 ${f.carbs}g・脂肪 ${f.fat}g・${kcal}kcal</div>
+        </div>
+        <div class="common-food-actions">
+          <div class="food-action-btn del" onclick="deleteCommonFood('${f.id}')">🗑</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addCommonFood() {
+  const name = document.getElementById('cf-name').value.trim();
+  if (!name) { showToast('請輸入食物名稱'); return; }
+  const EMOJIS = ['🍗','🥩','🥚','🐟','🥛','🍚','🍞','🥔','🌽','🥦','🥑','🫐','🍌','🍎','🥤','🧃'];
+  const food = {
+    id: uuid(), name,
+    protein: parseFloat(document.getElementById('cf-protein').value)||0,
+    carbs: parseFloat(document.getElementById('cf-carbs').value)||0,
+    fat: parseFloat(document.getElementById('cf-fat').value)||0,
+    emoji: EMOJIS[Math.floor(Math.random()*EMOJIS.length)]
+  };
+  commonFoods.push(food);
+  save('commonFoods', commonFoods);
+  document.getElementById('cf-name').value = '';
+  document.getElementById('cf-protein').value = '';
+  document.getElementById('cf-carbs').value = '';
+  document.getElementById('cf-fat').value = '';
+  showToast(`✅ 已儲存：${name}`);
+  renderCommonFoods(); renderQuickRow();
+}
+
+function deleteCommonFood(id) {
+  commonFoods = commonFoods.filter(f => f.id !== id);
+  save('commonFoods', commonFoods);
+  showToast('已刪除');
+  renderCommonFoods(); renderQuickRow();
+}
+
+// ─── Report ───────────────────────────────────────────────
+function renderReport() {
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const str = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const t = getTotals(str);
+    days.push({ str, ...t });
+  }
+  const activeDays = days.filter(d => d.calories > 0);
+  const avg = key => activeDays.length ? Math.round(activeDays.reduce((s,d) => s+d[key], 0) / activeDays.length) : 0;
+  const proteinRate = activeDays.length ? Math.round(activeDays.filter(d => d.protein >= goals.protein).length / activeDays.length * 100) : 0;
+  const calRate = activeDays.length ? Math.round(activeDays.filter(d => d.calories >= goals.calories).length / activeDays.length * 100) : 0;
+
+  document.getElementById('stat-grid').innerHTML = [
+    { label:'平均熱量', val: avg('calories'), unit:'kcal/天' },
+    { label:'平均蛋白質', val: avg('protein'), unit:'g/天' },
+    { label:'蛋白質達標率', val: proteinRate, unit:'%' },
+    { label:'熱量達標率', val: calRate, unit:'%' },
+  ].map(s => `<div class="stat-card">
+    <div class="stat-label">${s.label}</div>
+    <div class="stat-val">${s.val}<span class="stat-unit"> ${s.unit}</span></div>
+  </div>`).join('');
+
+  const maxCal = Math.max(...days.map(d => d.calories), 1);
+  const maxProt = Math.max(...days.map(d => d.protein), 1);
+  const dows = ['日','一','二','三','四','五','六'];
+
+  document.getElementById('cal-chart').innerHTML = days.map(d => {
+    const date = new Date(d.str+'T12:00:00');
+    const h = Math.max((d.calories/maxCal)*90, d.calories>0?4:0);
+    return `<div class="chart-bar-wrap">
+      <div class="chart-bar calories" style="height:${h}px"></div>
+      <div class="chart-day">${dows[date.getDay()]}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('prot-chart').innerHTML = days.map(d => {
+    const date = new Date(d.str+'T12:00:00');
+    const h = Math.max((d.protein/maxProt)*90, d.protein>0?4:0);
+    return `<div class="chart-bar-wrap">
+      <div class="chart-bar protein" style="height:${h}px"></div>
+      <div class="chart-day">${dows[date.getDay()]}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── Settings ─────────────────────────────────────────────
+function loadSettings() {
+  document.getElementById('g-protein').value = goals.protein;
+  document.getElementById('g-carbs').value = goals.carbs;
+  document.getElementById('g-fat').value = goals.fat;
+  document.getElementById('g-calories').value = goals.calories;
+  document.getElementById('p-height').value = profile.height;
+  document.getElementById('p-weight').value = profile.weight;
+  document.getElementById('p-age').value = profile.age;
+  document.getElementById('p-activity').value = profile.activity;
+  calcTDEE();
+}
+
+function saveGoals() {
+  goals.protein = parseFloat(document.getElementById('g-protein').value)||160;
+  goals.carbs = parseFloat(document.getElementById('g-carbs').value)||350;
+  goals.fat = parseFloat(document.getElementById('g-fat').value)||70;
+  goals.calories = parseFloat(document.getElementById('g-calories').value)||2900;
+  save('goals', goals);
+}
+
+function calcTDEE() {
+  const h = parseFloat(document.getElementById('p-height').value)||175;
+  const w = parseFloat(document.getElementById('p-weight').value)||70;
+  const a = parseFloat(document.getElementById('p-age').value)||25;
+  const act = parseFloat(document.getElementById('p-activity').value)||1.55;
+  profile = { height:h, weight:w, age:a, activity:act };
+  save('profile', profile);
+  const bmr = Math.round(10*w + 6.25*h - 5*a + 5);
+  const tdee = Math.round(bmr * act);
+  const bulk = tdee + 300;
+  document.getElementById('bmr-val').textContent = bmr + ' kcal';
+  document.getElementById('tdee-val').textContent = tdee + ' kcal';
+  document.getElementById('bulk-val').textContent = bulk + ' kcal';
+}
+
+// ─── Init ─────────────────────────────────────────────────
+function renderAll() {
+  renderNutCards();
+  renderDates();
+  renderQuickRow();
+  renderMealSelect('meal-select', 'selectedMeal');
+  renderFoodList();
+}
+
+renderAll();
+calcTDEE();
+</script>
+</body>
+</html>
