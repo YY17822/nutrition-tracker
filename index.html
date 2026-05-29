@@ -226,7 +226,22 @@
   .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 18px;border-radius:var(--r-full);font-size:13px;font-weight:600;z-index:100;opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-  select.activity-select option{background:var(--surface)}
+  /* Photo Scan */
+  .photo-scan-btn{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#1b4332,#2d6a4f);border-radius:var(--r);padding:16px 18px;margin:14px 16px 0;cursor:pointer;transition:opacity 0.15s}
+  .photo-scan-btn:active{opacity:0.85}
+  .photo-scan-title{font-size:15px;font-weight:700;color:#fff}
+  .photo-scan-sub{font-size:12px;color:rgba(255,255,255,0.65);margin-top:2px}
+  .ai-preview-img{width:100%;max-height:200px;object-fit:cover;border-radius:var(--r-sm);margin-bottom:14px}
+  .ai-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 0}
+  .ai-spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .ai-result-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+  .ai-result-row:last-of-type{border-bottom:none}
+  .ai-result-label{font-size:13px;color:var(--text2)}
+  .ai-result-val{font-size:14px;font-weight:700;color:var(--text)}
+  .ai-btn-row{display:flex;gap:8px;margin-top:16px}
+
+
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -255,6 +270,23 @@
       <!-- Quick Add -->
       <div class="section"><div class="section-label">快速加入</div></div>
       <div class="quick-scroll"><div class="quick-row" id="quick-row"></div></div>
+      <!-- Photo Scan -->
+      <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(event)">
+      <div class="photo-scan-btn" onclick="document.getElementById('photo-input').click()">
+        <span style="font-size:28px">📷</span>
+        <div>
+          <div class="photo-scan-title">拍照辨識食物</div>
+          <div class="photo-scan-sub">AI 自動分析營養數值</div>
+        </div>
+        <span style="font-size:20px;color:var(--text3)">›</span>
+      </div>
+      <!-- AI Modal -->
+      <div class="modal-overlay" id="ai-modal" onclick="if(event.target===this&&aiResult!==null)closeAIModal()">
+        <div class="modal">
+          <div class="modal-handle"></div>
+          <div id="ai-modal-body"></div>
+        </div>
+      </div>
       <!-- Add Food Form -->
       <div class="add-form">
         <div class="add-form-title">✏️ 手動新增食物</div>
@@ -396,11 +428,28 @@
           <div class="tdee-row"><span class="tdee-label">TDEE（每日消耗）</span><span class="tdee-val" id="tdee-val">—</span></div>
           <div class="tdee-row"><span class="tdee-label">增肌建議攝取（+300）</span><span class="tdee-val" id="bulk-val">—</span></div>
         </div>
+      <div class="section" style="padding-top:14px"><div class="section-label">AI 辨識設定</div></div>
+      <div class="settings-card">
+        <div class="settings-card-title">🤖 Gemini API Key</div>
+        <div style="font-size:12px;color:var(--text3);margin-bottom:12px;line-height:1.6">
+          Key 只儲存在你的裝置本地，不會上傳或外流。<br>
+          前往 <span style="color:var(--accent);font-weight:600">aistudio.google.com</span> 免費取得。
+        </div>
+        <div class="form-group" style="margin-bottom:10px">
+          <div style="position:relative">
+            <input class="form-input" id="gemini-key-input" type="password" placeholder="貼上你的 Gemini API Key" style="padding-right:44px">
+            <button onclick="toggleKeyVisibility()" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:none;background:none;font-size:18px;cursor:pointer;color:var(--text3)" id="key-eye-btn">👁</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" style="flex:2" onclick="saveGeminiKey()">儲存 Key</button>
+          <button class="btn btn-secondary" style="flex:1" onclick="clearGeminiKey()">清除</button>
+        </div>
+        <button class="btn btn-secondary" style="margin-top:8px;font-size:13px" onclick="testGeminiKey()">🔍 測試 Key 是否有效</button>
+        <div id="key-status" style="margin-top:10px;font-size:12px;text-align:center"></div>
       </div>
     </div>
   </div>
-
-  <!-- Bottom Nav -->
   <div class="bottom-nav">
     <button class="nav-item active" id="nav-home" onclick="switchPage('home')">
       <span class="nav-icon">🏠</span><span>首頁</span>
@@ -670,6 +719,162 @@ function renderFoodList() {
   ).join('');
 }
 
+// ─── Photo AI Analysis ────────────────────────────────────
+var aiResult = null;
+var aiImgDataUrl = null;
+var aiBase64 = null;
+var aiMime = 'image/jpeg';
+
+var GEMINI_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite-preview-06-17',
+  'gemini-2.0-flash',
+  'gemini-1.5-flash'
+];
+
+function handlePhoto(event) {
+  var file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+
+  var apiKey = localStorage.getItem('gemini_api_key');
+  if (!apiKey) {
+    showToast('⚠️ 請先到設定頁填入 Gemini API Key');
+    switchPage('settings');
+    return;
+  }
+
+  var reader = new FileReader();
+  reader.onerror = function() { showToast('圖片讀取失敗'); };
+  reader.onload = function(e) {
+    aiImgDataUrl = e.target.result;
+    aiBase64 = aiImgDataUrl.split(',')[1];
+    aiMime = file.type || 'image/jpeg';
+    showAIModal('loading');
+    runAnalyzeFood();
+  };
+  reader.readAsDataURL(file);
+}
+
+async function callGeminiWithModel(model) {
+  var apiKey = localStorage.getItem('gemini_api_key');
+  var prompt = '分析這張食物照片，估算一份的營養成分。只回傳純JSON不要其他文字或markdown：{"found":true,"name":"食物名稱","protein":數字,"carbs":數字,"fat":數字,"calories":數字,"note":"份量說明"} 若不是食物則回傳：{"found":false,"message":"說明"}';
+  var res = await fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + apiKey,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [
+          { text: prompt },
+          { inline_data: { mime_type: aiMime, data: aiBase64 } }
+        ]}],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 512 }
+      })
+    }
+  );
+  if (!res.ok) {
+    var err = await res.json();
+    throw new Error(err.error && err.error.message ? err.error.message : 'HTTP ' + res.status);
+  }
+  return res.json();
+}
+
+async function runAnalyzeFood() {
+  var preferred = localStorage.getItem('gemini_model') || 'gemini-2.5-flash';
+  var tryModels = [preferred].concat(GEMINI_MODELS.filter(function(m){ return m !== preferred; }));
+  var lastError = null;
+
+  for (var i = 0; i < tryModels.length; i++) {
+    try {
+      var data = await callGeminiWithModel(tryModels[i]);
+      var raw = data.candidates[0].content.parts[0].text;
+      var clean = raw.replace(/```json|```/g, '').trim();
+      var match = clean.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error('回傳格式異常');
+      var parsed = JSON.parse(match[0]);
+      if (!parsed.found) { showAIModal('error', parsed.message || '圖片中沒有食物'); return; }
+      aiResult = {
+        name: parsed.name || '未知食物',
+        protein: Number(parsed.protein) || 0,
+        carbs: Number(parsed.carbs) || 0,
+        fat: Number(parsed.fat) || 0,
+        calories: Number(parsed.calories) || 0,
+        note: parsed.note || ''
+      };
+      showAIModal('result');
+      return;
+    } catch(err) {
+      lastError = err;
+      var msg = err.message || '';
+      var retryable = msg.includes('high demand') || msg.includes('overloaded') ||
+                      msg.includes('not found') || msg.includes('quota') ||
+                      msg.includes('RESOURCE_EXHAUSTED') || msg.includes('503') ||
+                      msg.includes('429') || msg.includes('not supported');
+      if (!retryable) break;
+      await new Promise(function(r){ setTimeout(r, 800); });
+    }
+  }
+  showAIModal('error', lastError ? lastError.message : '未知錯誤');
+}
+
+function showAIModal(stage, errMsg) {
+  const overlay = document.getElementById('ai-modal');
+  const body = document.getElementById('ai-modal-body');
+  overlay.classList.add('open');
+  const imgTag = aiImgDataUrl ? `<img src="${aiImgDataUrl}" class="ai-preview-img">` : '';
+
+  if (stage === 'loading') {
+    body.innerHTML = imgTag + `
+      <div class="ai-loading">
+        <div class="ai-spinner"></div>
+        <div style="font-size:14px;color:var(--text2);font-weight:600">AI 正在分析食物營養⋯</div>
+      </div>`;
+  } else if (stage === 'result') {
+    const r = aiResult;
+    body.innerHTML = `
+      <div class="modal-title">📷 辨識結果</div>
+      ${imgTag}
+      <div class="ai-result-row"><span class="ai-result-label">食物名稱</span><span class="ai-result-val">${r.name}</span></div>
+      <div class="ai-result-row"><span class="ai-result-label">蛋白質</span><span class="ai-result-val">${r.protein} g</span></div>
+      <div class="ai-result-row"><span class="ai-result-label">碳水化合物</span><span class="ai-result-val">${r.carbs} g</span></div>
+      <div class="ai-result-row"><span class="ai-result-label">脂肪</span><span class="ai-result-val">${r.fat} g</span></div>
+      <div class="ai-result-row"><span class="ai-result-label">熱量</span><span class="ai-result-val" style="color:var(--accent)">${r.calories} kcal</span></div>
+      ${r.note ? `<div style="font-size:12px;color:var(--text3);margin-top:10px;padding:8px 10px;background:var(--surface2);border-radius:var(--r-sm)">💡 ${r.note}</div>` : ''}
+      <div class="ai-btn-row">
+        <button class="btn btn-secondary" style="flex:1" onclick="closeAIModal()">取消</button>
+        <button class="btn btn-primary" style="flex:2" onclick="applyAIResult()">✅ 填入表單</button>
+      </div>`;
+  } else {
+    body.innerHTML = `
+      <div class="modal-title">辨識失敗</div>
+      <div style="text-align:center;padding:20px 0;color:var(--text3)">
+        <div style="font-size:40px">😅</div>
+        <div style="margin-top:10px;font-size:14px">無法辨識，請重試或手動輸入</div>
+        ${errMsg ? `<div style="margin-top:8px;font-size:11px;color:var(--danger);background:var(--danger-light);padding:6px 10px;border-radius:var(--r-sm);word-break:break-all">${errMsg}</div>` : ''}
+      </div>
+      <button class="btn btn-secondary" onclick="closeAIModal()">關閉</button>`;
+  }
+}
+
+function closeAIModal() {
+  document.getElementById('ai-modal').classList.remove('open');
+  aiResult = null;
+  aiImgDataUrl = null;
+}
+
+function applyAIResult() {
+  if (!aiResult) return;
+  document.getElementById('f-name').value = aiResult.name;
+  document.getElementById('f-protein').value = aiResult.protein;
+  document.getElementById('f-carbs').value = aiResult.carbs;
+  document.getElementById('f-fat').value = aiResult.fat;
+  document.getElementById('calc-kcal-val').textContent = aiResult.calories + ' kcal';
+  closeAIModal();
+  showToast('✅ 已填入，確認後按加入今日');
+  document.getElementById('f-name').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
 // ─── Add Food ─────────────────────────────────────────────
 function calcKcal() {
   const p = parseFloat(document.getElementById('f-protein').value)||0;
@@ -854,6 +1059,12 @@ function loadSettings() {
   document.getElementById('p-weight').value = profile.weight;
   document.getElementById('p-age').value = profile.age;
   document.getElementById('p-activity').value = profile.activity;
+  // Show key status
+  const hasKey = !!localStorage.getItem('gemini_api_key');
+  document.getElementById('gemini-key-input').value = '';
+  document.getElementById('key-status').innerHTML = hasKey
+    ? '<span style="color:var(--accent)">✅ API Key 已設定</span>'
+    : '<span style="color:var(--text3)">尚未設定 API Key</span>';
   calcTDEE();
 }
 
@@ -878,6 +1089,55 @@ function calcTDEE() {
   document.getElementById('bmr-val').textContent = bmr + ' kcal';
   document.getElementById('tdee-val').textContent = tdee + ' kcal';
   document.getElementById('bulk-val').textContent = bulk + ' kcal';
+}
+
+function testGeminiKey() {
+  const apiKey = localStorage.getItem('gemini_api_key');
+  if (!apiKey) { showToast('請先儲存 API Key'); return; }
+  const status = document.getElementById('key-status');
+  status.innerHTML = '<span style="color:var(--text3)">⏳ 測試中...</span>';
+  fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: 'say ok' }] }],
+      generationConfig: { maxOutputTokens: 10 }
+    })
+  })
+  .then(function(res) {
+    if (!res.ok) return res.json().then(function(e){ throw new Error(e.error && e.error.message ? e.error.message : 'HTTP ' + res.status); });
+    return res.json();
+  })
+  .then(function(data) {
+    status.innerHTML = '<span style="color:var(--accent)">✅ Key 有效，API 連線正常！</span>';
+  })
+  .catch(function(err) {
+    status.innerHTML = '<span style="color:var(--danger)">❌ ' + err.message + '</span>';
+  });
+}
+
+// ─── Gemini Key Management ────────────────────────────────
+function saveGeminiKey() {
+  const input = document.getElementById('gemini-key-input');
+  const key = input.value.trim();
+  if (!key || key.includes('•')) { showToast('請貼上你的 API Key'); return; }
+  localStorage.setItem('gemini_api_key', key);
+  input.value = '';
+  input.type = 'password';
+  document.getElementById('key-status').innerHTML = '<span style="color:var(--accent)">✅ API Key 已儲存（僅存於本裝置）</span>';
+  showToast('✅ Gemini API Key 已儲存');
+}
+
+function clearGeminiKey() {
+  localStorage.removeItem('gemini_api_key');
+  document.getElementById('gemini-key-input').value = '';
+  document.getElementById('key-status').innerHTML = '<span style="color:var(--text3)">已清除，請重新輸入</span>';
+  showToast('已清除 API Key');
+}
+
+function toggleKeyVisibility() {
+  const input = document.getElementById('gemini-key-input');
+  input.type = input.type === 'password' ? 'text' : 'password';
 }
 
 // ─── Init ─────────────────────────────────────────────────
