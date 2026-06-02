@@ -281,15 +281,6 @@
         </div>
         <span style="font-size:20px;color:var(--text3)">›</span>
       </div>
-      <!-- AI Modal -->
-      <div class="modal-overlay" id="ai-modal" onclick="if(event.target===this&&aiResult!==null)closeAIModal()">
-        <div class="modal">
-          <div class="modal-scroll">
-            <div class="modal-handle"></div>
-            <div id="ai-modal-body"></div>
-          </div>
-        </div>
-      </div>
       <!-- Add Food Form -->
       <div class="add-form">
         <div class="add-form-title">✏️ 手動新增食物</div>
@@ -507,6 +498,13 @@
 
 <!-- Toast -->
 <div class="toast" id="toast"></div>
+
+<!-- AI Modal (outside #app so position:fixed works on iPhone) -->
+<div id="ai-modal" style="display:none;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,0.5)">
+  <div id="ai-modal-inner" style="position:absolute;bottom:0;left:0;right:0;background:#fff;border-radius:16px 16px 0 0;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px calc(24px + env(safe-area-inset-bottom))">
+    <div id="ai-modal-body"></div>
+  </div>
+</div>
 
 <script>
 // ─── State ───────────────────────────────────────────────
@@ -848,47 +846,58 @@ function extractJSON(text) {
 }
 
 function showAIModal(stage, errMsg) {
-  const overlay = document.getElementById('ai-modal');
+  const modal = document.getElementById('ai-modal');
   const body = document.getElementById('ai-modal-body');
-  overlay.classList.add('open');
-  // 圖片縮小顯示，不佔太多空間
-  const imgTag = aiImgDataUrl ? `<img src="${aiImgDataUrl}" style="width:100%;max-height:140px;object-fit:cover;border-radius:var(--r-sm);margin-bottom:12px">` : '';
+  modal.style.display = 'block';
+
+  // 點背景關閉（只有結果或錯誤時）
+  modal.onclick = function(e) {
+    if (e.target === modal) closeAIModal();
+  };
+
+  const imgTag = aiImgDataUrl
+    ? `<img src="${aiImgDataUrl}" style="width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-bottom:14px">`
+    : '';
 
   if (stage === 'loading') {
+    modal.onclick = null; // loading 時不可關閉
     body.innerHTML = imgTag + `
-      <div class="ai-loading">
-        <div class="ai-spinner"></div>
-        <div style="font-size:14px;color:var(--text2);font-weight:600">AI 正在分析食物營養⋯</div>
+      <div style="text-align:center;padding:16px 0">
+        <div class="ai-spinner" style="margin:0 auto 12px"></div>
+        <div style="font-size:14px;color:#666;font-weight:600">AI 正在分析食物營養⋯</div>
       </div>`;
   } else if (stage === 'result') {
     const r = aiResult;
     body.innerHTML = `
-      <div class="modal-title">📷 辨識結果</div>
+      <div style="font-size:17px;font-weight:800;color:#1a1a18;margin-bottom:14px">📷 辨識結果</div>
       ${imgTag}
       <div class="ai-result-row"><span class="ai-result-label">食物名稱</span><span class="ai-result-val">${r.name}</span></div>
       <div class="ai-result-row"><span class="ai-result-label">蛋白質</span><span class="ai-result-val">${r.protein} g</span></div>
       <div class="ai-result-row"><span class="ai-result-label">碳水化合物</span><span class="ai-result-val">${r.carbs} g</span></div>
       <div class="ai-result-row"><span class="ai-result-label">脂肪</span><span class="ai-result-val">${r.fat} g</span></div>
-      <div class="ai-result-row"><span class="ai-result-label">熱量</span><span class="ai-result-val" style="color:var(--accent)">${r.calories} kcal</span></div>
-      ${r.note ? `<div style="font-size:12px;color:var(--text3);margin-top:10px;padding:8px 10px;background:var(--surface2);border-radius:var(--r-sm)">💡 ${r.note}</div>` : ''}
-      <div class="ai-btn-row">
+      <div class="ai-result-row"><span class="ai-result-label">熱量</span><span class="ai-result-val" style="color:#2d6a4f">${r.calories} kcal</span></div>
+      ${r.note ? `<div style="font-size:12px;color:#9b9b95;margin-top:10px;padding:8px 10px;background:#f0efe9;border-radius:8px">💡 ${r.note}</div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:16px">
         <button class="btn btn-secondary" style="flex:1" onclick="closeAIModal()">取消</button>
         <button class="btn btn-primary" style="flex:2" onclick="applyAIResult()">✅ 填入表單</button>
       </div>`;
   } else {
     body.innerHTML = `
-      <div class="modal-title">辨識失敗</div>
-      <div style="text-align:center;padding:16px 0;color:var(--text3)">
+      <div style="text-align:center;padding:16px 0">
         <div style="font-size:36px">😅</div>
-        <div style="margin-top:8px;font-size:14px">無法辨識，請重試或手動輸入</div>
-        ${errMsg ? `<div style="margin-top:8px;font-size:11px;color:var(--danger);background:var(--danger-light);padding:6px 10px;border-radius:var(--r-sm);word-break:break-all;text-align:left">${errMsg}</div>` : ''}
+        <div style="margin-top:10px;font-size:15px;font-weight:700;color:#1a1a18">辨識失敗</div>
+        <div style="margin-top:6px;font-size:13px;color:#6b6b65">無法辨識，請重試或手動輸入</div>
+        ${errMsg ? `<div style="margin-top:10px;font-size:11px;color:#c0392b;background:#fdecea;padding:8px 10px;border-radius:8px;word-break:break-all;text-align:left">${errMsg}</div>` : ''}
       </div>
-      <button class="btn btn-secondary" onclick="closeAIModal()">關閉</button>`;
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-secondary" style="flex:1" onclick="closeAIModal()">關閉</button>
+        <button class="btn btn-primary" style="flex:1" onclick="closeAIModal();document.getElementById('photo-input').click()">重試</button>
+      </div>`;
   }
 }
 
 function closeAIModal() {
-  document.getElementById('ai-modal').classList.remove('open');
+  document.getElementById('ai-modal').style.display = 'none';
   aiResult = null;
   aiImgDataUrl = null;
 }
