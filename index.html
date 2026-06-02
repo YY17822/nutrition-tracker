@@ -167,11 +167,11 @@
   .meal-badge.active{background:var(--accent);border-color:var(--accent);color:#fff}
 
   /* Modal */
-  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s;overflow:hidden}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s;touch-action:none}
   .modal-overlay.open{opacity:1;pointer-events:all}
-  .modal{background:var(--surface);border-radius:var(--r) var(--r) 0 0;width:100%;max-width:430px;transform:translateY(100%);transition:transform 0.28s cubic-bezier(.4,0,.2,1);max-height:88vh;display:flex;flex-direction:column}
+  .modal{background:var(--surface);border-radius:var(--r) var(--r) 0 0;width:100%;max-width:430px;transform:translateY(100%);transition:transform 0.28s cubic-bezier(.4,0,.2,1);max-height:88vh;display:flex;flex-direction:column;touch-action:auto}
   .modal-overlay.open .modal{transform:translateY(0)}
-  .modal-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+  .modal-scroll{flex:1;overflow-y:scroll;-webkit-overflow-scrolling:touch;padding:20px 20px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
   .modal-title{font-size:17px;font-weight:800;color:var(--text);margin-bottom:16px}
   .modal-handle{width:36px;height:4px;background:var(--border2);border-radius:var(--r-full);margin:0 auto 16px}
   .qty-row{display:flex;gap:8px;margin-bottom:16px}
@@ -851,9 +851,6 @@ function showAIModal(stage, errMsg) {
   const overlay = document.getElementById('ai-modal');
   const body = document.getElementById('ai-modal-body');
   overlay.classList.add('open');
-  document.body.style.overflow = 'hidden';
-  document.body.style.position = 'fixed';
-  document.body.style.width = '100%';
   // 圖片縮小顯示，不佔太多空間
   const imgTag = aiImgDataUrl ? `<img src="${aiImgDataUrl}" style="width:100%;max-height:140px;object-fit:cover;border-radius:var(--r-sm);margin-bottom:12px">` : '';
 
@@ -892,9 +889,6 @@ function showAIModal(stage, errMsg) {
 
 function closeAIModal() {
   document.getElementById('ai-modal').classList.remove('open');
-  document.body.style.overflow = '';
-  document.body.style.position = '';
-  document.body.style.width = '';
   aiResult = null;
   aiImgDataUrl = null;
 }
@@ -1177,6 +1171,13 @@ function toggleKeyVisibility() {
 }
 
 // ─── Init ─────────────────────────────────────────────────
+// 阻止 modal overlay 的觸控穿透到底層頁面（iPhone Safari 專用）
+document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+  overlay.addEventListener('touchmove', function(e) {
+    if (e.target.closest('.modal-scroll')) return; // modal 內部可捲動
+    e.preventDefault();
+  }, { passive: false });
+});
 function renderAll() {
   renderNutCards();
   renderDates();
