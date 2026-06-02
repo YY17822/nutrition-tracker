@@ -167,10 +167,11 @@
   .meal-badge.active{background:var(--accent);border-color:var(--accent);color:#fff}
 
   /* Modal */
-  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s;overflow:hidden}
   .modal-overlay.open{opacity:1;pointer-events:all}
-  .modal{background:var(--surface);border-radius:var(--r) var(--r) 0 0;width:100%;max-width:430px;padding:20px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform 0.28s cubic-bezier(.4,0,.2,1);max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .modal{background:var(--surface);border-radius:var(--r) var(--r) 0 0;width:100%;max-width:430px;transform:translateY(100%);transition:transform 0.28s cubic-bezier(.4,0,.2,1);max-height:88vh;display:flex;flex-direction:column}
   .modal-overlay.open .modal{transform:translateY(0)}
+  .modal-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
   .modal-title{font-size:17px;font-weight:800;color:var(--text);margin-bottom:16px}
   .modal-handle{width:36px;height:4px;background:var(--border2);border-radius:var(--r-full);margin:0 auto 16px}
   .qty-row{display:flex;gap:8px;margin-bottom:16px}
@@ -283,8 +284,10 @@
       <!-- AI Modal -->
       <div class="modal-overlay" id="ai-modal" onclick="if(event.target===this&&aiResult!==null)closeAIModal()">
         <div class="modal">
-          <div class="modal-handle"></div>
-          <div id="ai-modal-body"></div>
+          <div class="modal-scroll">
+            <div class="modal-handle"></div>
+            <div id="ai-modal-body"></div>
+          </div>
         </div>
       </div>
       <!-- Add Food Form -->
@@ -484,19 +487,21 @@
 <!-- Quick Food Modal -->
 <div class="modal-overlay" id="quick-modal" onclick="closeQuickModal(event)">
   <div class="modal">
-    <div class="modal-handle"></div>
-    <div class="modal-title" id="qm-title">快速加入</div>
-    <div class="meal-select" id="qm-meal-select"></div>
-    <p style="font-size:12px;color:var(--text3);margin-bottom:10px">選擇份量：</p>
-    <div class="qty-row">
-      <div class="qty-btn active" onclick="selectQty(0.5)">×½</div>
-      <div class="qty-btn active" onclick="selectQty(1)" id="qty-1">×1</div>
-      <div class="qty-btn" onclick="selectQty(1.5)">×1.5</div>
-      <div class="qty-btn" onclick="selectQty(2)">×2</div>
-      <div class="qty-btn" onclick="selectQty(3)">×3</div>
+    <div class="modal-scroll">
+      <div class="modal-handle"></div>
+      <div class="modal-title" id="qm-title">快速加入</div>
+      <div class="meal-select" id="qm-meal-select"></div>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:10px">選擇份量：</p>
+      <div class="qty-row">
+        <div class="qty-btn active" onclick="selectQty(0.5)">×½</div>
+        <div class="qty-btn active" onclick="selectQty(1)" id="qty-1">×1</div>
+        <div class="qty-btn" onclick="selectQty(1.5)">×1.5</div>
+        <div class="qty-btn" onclick="selectQty(2)">×2</div>
+        <div class="qty-btn" onclick="selectQty(3)">×3</div>
+      </div>
+      <div class="calc-kcal" id="qm-preview"></div>
+      <button class="btn btn-primary" onclick="confirmQuickAdd()">加入今日</button>
     </div>
-    <div class="calc-kcal" id="qm-preview"></div>
-    <button class="btn btn-primary" onclick="confirmQuickAdd()">加入今日</button>
   </div>
 </div>
 
@@ -846,6 +851,9 @@ function showAIModal(stage, errMsg) {
   const overlay = document.getElementById('ai-modal');
   const body = document.getElementById('ai-modal-body');
   overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.body.style.position = 'fixed';
+  document.body.style.width = '100%';
   // 圖片縮小顯示，不佔太多空間
   const imgTag = aiImgDataUrl ? `<img src="${aiImgDataUrl}" style="width:100%;max-height:140px;object-fit:cover;border-radius:var(--r-sm);margin-bottom:12px">` : '';
 
@@ -884,6 +892,9 @@ function showAIModal(stage, errMsg) {
 
 function closeAIModal() {
   document.getElementById('ai-modal').classList.remove('open');
+  document.body.style.overflow = '';
+  document.body.style.position = '';
+  document.body.style.width = '';
   aiResult = null;
   aiImgDataUrl = null;
 }
