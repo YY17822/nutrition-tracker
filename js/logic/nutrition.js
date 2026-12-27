@@ -11,6 +11,16 @@ export function sumFoods(items) {
   }, { protein: 0, carbs: 0, fat: 0, calories: 0 });
 }
 
+// 依克數等比例調整；原始克數是 0 時無法換算，維持原值
+export function scaleByGrams({ grams: base, protein, carbs, fat }, grams) {
+  const k = base > 0 ? grams / base : 1;
+  return { protein: protein * k, carbs: carbs * k, fat: fat * k };
+}
+export function sumMacros(list) {
+  const sum = key => fmt(list.reduce((s, x) => s + x[key], 0));
+  return { protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') };
+}
+
 export function scaleFood(food, qty) {
   return {
     name: qty !== 1 ? `${food.name} ×${qty}` : food.name,

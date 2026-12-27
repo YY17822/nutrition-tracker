@@ -24,7 +24,7 @@ python3 -m http.server 8000
 | `js/state.js` | 目前頁面、選取日期 |
 | `js/logic/` | 純計算：日期、營養、運動 |
 | `js/data/` | 資料讀寫，只有 `storage.js` 會碰 localStorage；`migrate.js` 轉換舊格式的運動紀錄 |
-| `js/services/` | 外部 API（Gemini 辨識） |
+| `js/services/` | `gemini.js` 拍照辨識的指令與呼叫、`image.js` 照片縮圖 |
 | `js/ui/` | 各頁畫面，一頁一個檔案；`icons.js` 是圖示 |
 | `backup/` | 拆檔前的原始版本 |
 

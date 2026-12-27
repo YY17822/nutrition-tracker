@@ -43,10 +43,10 @@
       <div class="intake" id="nut-cards"></div>
       <div class="section"><div class="section-label">快速加入</div></div>
       <div class="quick-scroll"><div class="quick-row" id="quick-row"></div></div>
-      <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" data-change="photo-selected">
+      <input type="file" id="photo-input" accept="image/*" style="display:none" data-change="photo-selected">
       <button class="photo-btn" data-action="pick-photo">
         <i data-icon="camera"></i>
-        <span><b>拍照辨識食物</b><small>AI 估算營養，確認後再加入</small></span>
+        <span><b>拍照辨識食物</b><small>拍照或選照片，可加文字說明讓 AI 更準</small></span>
         <i data-icon="right"></i>
       </button>
       <div class="add-form">
@@ -271,7 +271,7 @@
       <div class="settings-card">
         <div class="settings-card-title">Gemini API Key</div>
         <div style="font-size:12px;color:var(--text3);margin-bottom:12px;line-height:1.6">
-          Key 儲存在你的裝置，只在辨識時傳給 Google。<br>
+          Key 儲存在你的裝置，只在辨識時連同照片和說明傳給 Google。<br>
           前往 <span style="color:var(--accent);font-weight:600">aistudio.google.com</span> 免費取得。
         </div>
         <div class="form-group" style="position:relative">
@@ -313,13 +313,13 @@
   </div></div>
 </div>
 
-<!-- 編輯紀錄視窗 -->
+<!-- 編輯紀錄與拍照辨識視窗 -->
 <div class="modal-overlay" id="edit-modal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-title">
     <div class="sheet-head">
       <button data-action="edit-cancel">取消</button>
       <h2 id="edit-title"></h2>
-      <button class="sheet-save" data-action="edit-save">儲存</button>
+      <button class="sheet-save" id="edit-save" data-action="edit-save">儲存</button>
     </div>
     <div class="modal-scroll" id="edit-body"></div>
   </div>
@@ -336,13 +336,6 @@
       <button class="btn btn-danger" id="confirm-yes" data-action="confirm-yes">刪除</button>
     </div>
   </div></div>
-</div>
-
-<!-- 拍照辨識視窗 -->
-<div id="ai-modal" data-action="ai-backdrop" style="display:none;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,0.6)">
-  <div style="position:absolute;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;background:var(--surface);border-radius:20px 20px 0 0;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px calc(24px + env(safe-area-inset-bottom))">
-    <div id="ai-modal-body"></div>
-  </div>
 </div>
 
 <div class="toast" id="toast"></div>

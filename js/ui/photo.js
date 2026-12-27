@@ -1,98 +1,139 @@
-// 拍照辨識視窗
+// 拍照辨識：選照片 → 補充說明 → AI 辨識 → 逐項調整克數 → 加入紀錄
+import { MEALS } from '../config.js';
+import { state } from '../state.js';
 import { getGeminiKey } from '../data/settings.js';
+import { addFoodLog } from '../data/foods.js';
+import { fmt, kcalFromMacros, scaleByGrams, sumMacros } from '../logic/nutrition.js';
 import { analyzeFood } from '../services/gemini.js';
-import { $, esc, showToast } from './dom.js';
+import { preparePhoto } from '../services/image.js';
+import { $, esc, badges, showToast } from './dom.js';
 import { on } from './events.js';
-import { switchPage } from './nav.js';
+import { openSheet, closeSheet } from './edit-sheet.js';
+import { icon } from './icons.js';
+import { refreshPage, switchPage } from './nav.js';
 
-let result = null;
-let imageUrl = null;
-let closable = false;
+let photo = null;
+let description = '';
+let request = null; // 進行中的辨識，可取消
+let items = [];     // { base: AI 的原始估計, grams: 目前克數 }
+let meal = '';
 
-function open(html, canClose) {
-  closable = canClose;
-  $('ai-modal-body').innerHTML = html;
-  $('ai-modal').style.display = 'block';
+function sheet(title, html) {
+  openSheet({ title, html, onClose: reset });
 }
-function close() {
-  $('ai-modal').style.display = 'none';
-  result = null;
-  imageUrl = null;
+function reset() {
+  request?.abort();
+  request = photo = null;
+  description = '';
+  items = [];
 }
-const imageTag = () => imageUrl
-  ? `<img src="${esc(imageUrl)}" alt="" style="width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-bottom:14px">` : '';
 
-function showLoading() {
-  open(`${imageTag()}<div style="text-align:center;padding:16px 0">
-    <div class="ai-spinner" style="margin:0 auto 12px"></div>
-    <div style="font-size:14px;color:var(--text2);font-weight:600">AI 正在分析食物營養⋯</div></div>`, false);
+const photoTag = () => `<img class="photo-preview" src="${esc(photo.dataUrl)}" alt="要辨識的照片">`;
+const descriptionField = label => `<div class="form-group"><label class="form-label" for="ai-description">${label}</label>
+    <textarea class="form-input note-input" id="ai-description" rows="3" maxlength="300" placeholder="例：雞腿便當，飯只吃一半，雞腿約 150g">${esc(description)}</textarea></div>`;
+
+// ─── 1. 補充說明 ───
+function showDescribe() {
+  sheet('拍照辨識', `${photoTag()}
+    ${descriptionField('補充說明（選填）')}
+    <div class="field-note" style="margin:-6px 0 16px">寫下照片看不出來的事會更準，例如克數、醬料、油炸或清蒸、有沒有吃完。</div>
+    <button class="btn btn-primary" data-action="ai-start">開始辨識</button>`);
 }
-function showResult(r) {
-  const rows = [['食物名稱', r.name], ['蛋白質', r.protein + ' g'], ['碳水化合物', r.carbs + ' g'], ['脂肪', r.fat + ' g'], ['熱量', r.calories + ' kcal']];
-  open(`<div class="modal-title">辨識結果</div>${imageTag()}
-    ${rows.map(([k, v]) => `<div class="ai-result-row"><span class="ai-result-label">${k}</span><span class="ai-result-val">${esc(v)}</span></div>`).join('')}
-    ${r.note ? `<div style="font-size:12px;color:var(--text3);margin-top:10px;padding:8px 10px;background:var(--surface2);border-radius:8px">${esc(r.note)}</div>` : ''}
-    <div class="ai-btn-row">
-      <button class="btn btn-secondary" style="flex:1" data-action="ai-close">取消</button>
-      <button class="btn btn-primary" style="flex:2" data-action="ai-apply">填入表單</button>
-    </div>`, true);
+
+// ─── 2. 辨識 ───
+async function start() {
+  description = $('ai-description').value.trim();
+  const apiKey = await getGeminiKey();
+  const current = request = new AbortController();
+  sheet('辨識中', `${photoTag()}
+    <div class="ai-loading"><div class="ai-spinner"></div><div>正在辨識每樣食物和份量⋯</div></div>`);
+  try {
+    const result = await analyzeFood({ apiKey, base64: photo.base64, mime: photo.mime, description, signal: current.signal });
+    if (request !== current) return; // 等待時已關閉或重新辨識
+    if (result.items.length) showResult(result);
+    else showError(result.note || '照片裡認不出食物');
+  } catch (err) {
+    if (request === current) showError(err.message || '發生錯誤');
+  }
 }
+
 function showError(message) {
-  open(`<div style="text-align:center;padding:16px 0">
-      <div style="font-size:17px;font-weight:600">辨識失敗</div>
-      <div style="margin-top:6px;font-size:13px;color:var(--text2)">無法辨識，請重試或手動輸入</div>
-      <div style="margin-top:10px;font-size:11px;color:var(--danger);background:var(--danger-light);padding:8px 10px;border-radius:8px;word-break:break-all;text-align:left">${esc(message)}</div>
-    </div>
-    <div class="ai-btn-row">
-      <button class="btn btn-secondary" style="flex:1" data-action="ai-close">關閉</button>
-      <button class="btn btn-primary" style="flex:1" data-action="ai-retry">重試</button>
-    </div>`, true);
+  sheet('辨識失敗', `${photoTag()}
+    <p class="ai-error">${esc(message)}</p>
+    ${descriptionField('補充說明（選填）')}
+    <button class="btn btn-primary" data-action="ai-start">重新辨識</button>`);
 }
 
-function readAsDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('圖片讀取失敗'));
-    reader.readAsDataURL(file);
-  });
+// ─── 3. 結果 ───
+function showResult({ mealName, items: found, note, usedBackup }) {
+  items = found.map(base => ({ base, grams: base.grams }));
+  meal = state.selectedMeal;
+  sheet('辨識結果', `
+    <div class="form-group"><label class="form-label" for="ai-name">餐點名稱</label>
+      <input class="form-input" id="ai-name" type="text" value="${esc(mealName || found.map(i => i.name).join('、'))}"></div>
+    <div class="meal-select" id="ai-meals"></div>
+    <div class="field-note">克數不對可以直接改，營養會跟著重算。</div>
+    <div id="ai-items"></div>
+    <div class="ai-total" id="ai-total" aria-live="polite"></div>
+    ${note ? `<p class="ai-note">${esc(note)}</p>` : ''}
+    ${usedBackup ? '<p class="ai-note">主要模型忙線，這次改用備用模型，準確度可能較低。</p>' : ''}
+    <button class="btn btn-primary" data-action="ai-add">加入紀錄</button>
+    <div class="ai-again">
+      ${descriptionField('不準嗎？補充說明後再辨識一次')}
+      <button class="btn btn-secondary" data-action="ai-start">重新辨識</button>
+    </div>`);
+  renderMeals();
+  renderItems();
 }
+
+function renderMeals() { $('ai-meals').innerHTML = badges(MEALS.map(m => [m, m]), meal, 'ai-meal'); }
+
+const macrosText = m => `蛋白 ${fmt(m.protein)}g・碳水 ${fmt(m.carbs)}g・脂肪 ${fmt(m.fat)}g`;
+
+function renderItems() {
+  $('ai-items').innerHTML = items.map((item, i) => `<div class="ai-item">
+      <div class="ai-item-info"><div class="food-item-name">${esc(item.base.name)}</div><div class="food-item-macros" id="ai-macros-${i}"></div></div>
+      <input class="settings-row-input" type="number" inputmode="numeric" min="0" aria-label="${esc(item.base.name)}克數" value="${item.grams}" data-input="ai-grams" data-index="${i}">
+      <span class="ai-unit">g</span>
+      <button type="button" class="food-action-btn" data-action="ai-remove" data-index="${i}" aria-label="移除${esc(item.base.name)}" ${items.length === 1 ? 'disabled' : ''}>${icon('close')}</button>
+    </div>`).join('');
+  renderAmounts();
+}
+// 只更新數字，不重畫輸入框，打字才不會中斷
+function renderAmounts() {
+  items.forEach((item, i) => { $('ai-macros-' + i).textContent = macrosText(scaleByGrams(item.base, item.grams)); });
+  const total = totalMacros();
+  $('ai-total').innerHTML = `<span>${macrosText(total)}</span><b>${kcalFromMacros(total.protein, total.carbs, total.fat).toLocaleString()} kcal</b>`;
+}
+function totalMacros() { return sumMacros(items.map(i => scaleByGrams(i.base, i.grams))); }
 
 on({
-  'pick-photo': () => $('photo-input').click(),
+  'pick-photo': async () => {
+    if (await getGeminiKey()) { $('photo-input').click(); return; }
+    showToast('請先到設定頁填入 Gemini API Key');
+    await switchPage('settings');
+  },
   'photo-selected': async (_, input) => {
     const file = input.files[0];
     if (!file) return;
     input.value = '';
-    const apiKey = await getGeminiKey();
-    if (!apiKey) {
-      showToast('請先到設定頁填入 Gemini API Key');
-      await switchPage('settings');
-      return;
-    }
-    imageUrl = await readAsDataUrl(file);
-    showLoading();
-    try {
-      const r = await analyzeFood({ apiKey, base64: imageUrl.split(',')[1], mime: file.type || 'image/jpeg' });
-      if (!r.found) { showError(r.message); return; }
-      result = r;
-      showResult(r);
-    } catch (err) {
-      showError(err.message || '未知錯誤');
-    }
+    photo = await preparePhoto(file);
+    showDescribe();
   },
-  'ai-backdrop': (_, el, e) => { if (closable && e.target === el) close(); },
-  'ai-close': close,
-  'ai-retry': () => { close(); $('photo-input').click(); },
-  'ai-apply': () => {
-    if (!result) return;
-    $('f-name').value = result.name;
-    $('f-protein').value = result.protein;
-    $('f-carbs').value = result.carbs;
-    $('f-fat').value = result.fat;
-    $('calc-kcal-val').textContent = result.calories + ' kcal';
-    close();
-    showToast('已填入，確認後按加入今日');
-    $('f-name').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  'ai-start': start,
+  'ai-meal': ({ value }) => { meal = value; renderMeals(); },
+  'ai-grams': ({ index }, el) => { items[index].grams = Math.max(0, parseFloat(el.value) || 0); renderAmounts(); },
+  'ai-remove': ({ index }) => { items.splice(Number(index), 1); renderItems(); },
+  'ai-add': async () => {
+    const name = $('ai-name').value.trim();
+    if (!name) { showToast('請輸入餐點名稱'); return; }
+    const total = totalMacros();
+    await addFoodLog({
+      date: state.selectedDate, name, ...total,
+      calories: kcalFromMacros(total.protein, total.carbs, total.fat), meal,
+    });
+    closeSheet();
+    showToast(`已加入：${name}`);
+    await refreshPage();
   },
 });

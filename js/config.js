@@ -59,4 +59,5 @@ export const DEFAULT_SWIM_STROKES = [
   { id: 'sw4', name: '蝶式' },
 ];
 
-export const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+// 拍照辨識的模型：先用第一個，忙線或額度用完才換下一個
+export const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
