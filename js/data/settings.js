@@ -1,8 +1,13 @@
 import { DEFAULT_GOALS, DEFAULT_PROFILE } from '../config.js';
+import { kcalFromMacros } from '../logic/nutrition.js';
 import { read, write, readText, writeText, removeKey } from './storage.js';
 
-export async function getGoals() { return { ...DEFAULT_GOALS, ...read('goals', {}) }; }
-export async function saveGoals(goals) { write('goals', goals); }
+// 只存三大營養素；熱量目標每次由它們算出，兩者不會不一致
+export async function getGoals() {
+  const { protein, carbs, fat } = { ...DEFAULT_GOALS, ...read('goals', {}) };
+  return { protein, carbs, fat, calories: kcalFromMacros(protein, carbs, fat) };
+}
+export async function saveGoals({ protein, carbs, fat }) { write('goals', { protein, carbs, fat }); }
 
 export async function getProfile() { return { ...DEFAULT_PROFILE, ...read('profile', {}) }; }
 export async function saveProfile(profile) { write('profile', profile); }

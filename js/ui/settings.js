@@ -7,12 +7,13 @@ import { on } from './events.js';
 import { confirmDelete } from './confirm.js';
 import { renderThemeSelect } from './theme.js';
 
-const GOAL_KEYS = ['protein', 'carbs', 'fat', 'calories'];
+const GOAL_KEYS = ['protein', 'carbs', 'fat'];
 const PROFILE_KEYS = ['height', 'weight', 'age', 'activity'];
 
 export async function renderSettings() {
   const [goals, profile, key] = await Promise.all([getGoals(), getProfile(), getGeminiKey()]);
   GOAL_KEYS.forEach(k => { $('g-' + k).value = goals[k]; });
+  renderGoalCalories(goals);
   PROFILE_KEYS.forEach(k => { $('p-' + k).value = profile[k]; });
   renderEnergy(profile);
   await renderThemeSelect();
@@ -20,6 +21,9 @@ export async function renderSettings() {
   if (key) keyStatus('API Key 已設定', 'accent'); else keyStatus('尚未設定 API Key', 'text3');
 }
 
+function renderGoalCalories(goals) {
+  $('g-calories').textContent = `${goals.calories.toLocaleString()} kcal`;
+}
 function renderEnergy(profile) {
   const { bmr, tdee, bulk } = calcEnergy(profile);
   $('bmr-val').textContent = bmr + ' kcal';
@@ -37,7 +41,10 @@ function readFields(prefix, keys, current) {
 }
 
 on({
-  'save-goals': async () => saveGoals(readFields('g-', GOAL_KEYS, await getGoals())),
+  'save-goals': async () => {
+    await saveGoals(readFields('g-', GOAL_KEYS, await getGoals()));
+    renderGoalCalories(await getGoals());
+  },
   'save-profile': async () => {
     const profile = readFields('p-', PROFILE_KEYS, await getProfile());
     await saveProfile(profile);

@@ -2,7 +2,7 @@
 
 export const MEALS = ['早餐', '午餐', '晚餐', '點心', '其他'];
 
-export const DEFAULT_GOALS = { protein: 160, carbs: 350, fat: 70, calories: 2900 };
+export const DEFAULT_GOALS = { protein: 160, carbs: 350, fat: 70 }; // 熱量由三者算出，不另外設定
 export const DEFAULT_PROFILE = { height: 175, weight: 70, age: 25, activity: 1.55 };
 export const BULK_SURPLUS = 300;
 
