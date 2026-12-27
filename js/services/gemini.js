@@ -1,7 +1,7 @@
 // Gemini 食物照片辨識：照片 + 使用者的文字說明 → 逐項食物與營養
 import { GEMINI_MODELS } from '../config.js';
 
-const ANALYZE_TIMEOUT = 40; // 每個模型最多等幾秒
+const ANALYZE_TIMEOUT = 25; // 每個模型最多等幾秒
 
 // ─── 給 AI 的指令 ───
 function buildPrompt(description) {

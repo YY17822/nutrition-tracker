@@ -60,5 +60,5 @@ export const DEFAULT_SWIM_STROKES = [
 ];
 
 // 拍照辨識的模型：先用第一個，沒回應、忙線或額度用完才換下一個
-// （gemini-3.8-flash 在免費方案常常太慢，2026-12 改用 3.6）
-export const GEMINI_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+// （2026-12 實測：免費方案的 3.8-flash、3.6-flash 常常沒有回應，3.5-flash-lite 約 1 秒）
+export const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
