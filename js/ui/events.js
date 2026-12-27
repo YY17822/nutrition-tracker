@@ -13,7 +13,7 @@ async function dispatch(attr, event) {
     await handlers[el.dataset[attr]](el.dataset, el, event);
   } catch (err) {
     console.error(err);
-    showToast('⚠️ ' + (err.message || '發生錯誤'));
+    showToast(err.message || '發生錯誤');
   }
 }
 

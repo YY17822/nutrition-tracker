@@ -25,7 +25,7 @@ python3 -m http.server 8000
 | `js/logic/` | 純計算：日期、營養、運動 |
 | `js/data/` | 資料讀寫，只有 `storage.js` 會碰 localStorage；`migrate.js` 轉換舊格式的運動紀錄 |
 | `js/services/` | 外部 API（Gemini 辨識） |
-| `js/ui/` | 各頁畫面，一頁一個檔案 |
+| `js/ui/` | 各頁畫面，一頁一個檔案；`icons.js` 是圖示 |
 | `backup/` | 拆檔前的原始版本 |
 
 之後接 Supabase，主要改 `js/data/` 裡的函式內容。

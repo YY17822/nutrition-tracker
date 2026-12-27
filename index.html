@@ -3,14 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#1b1e23">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>增肌紀錄</title>
 <link rel="manifest" href="data:application/json,{}">
 <link rel="apple-touch-icon" id="apple-icon" href="">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/workout.css">
 <script type="module" src="js/main.js"></script>
@@ -19,27 +20,24 @@
 <div id="app">
   <div class="topbar">
     <div class="topbar-title" id="page-title">增肌紀錄</div>
-    <button class="topbar-btn" data-action="toggle-drawer" aria-label="選單">☰</button>
+    <button class="topbar-btn" data-action="toggle-drawer" aria-label="選單"><i data-icon="menu"></i></button>
   </div>
 
   <div class="pages">
     <!-- 飲食 -->
     <div class="page" id="page-diet">
-      <div class="nut-grid" id="nut-cards"></div>
       <div id="diet-dates"></div>
+      <div class="intake" id="nut-cards"></div>
       <div class="section"><div class="section-label">快速加入</div></div>
       <div class="quick-scroll"><div class="quick-row" id="quick-row"></div></div>
       <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" data-change="photo-selected">
-      <div class="photo-scan-btn" data-action="pick-photo">
-        <span style="font-size:28px">📷</span>
-        <div>
-          <div class="photo-scan-title">拍照辨識食物</div>
-          <div class="photo-scan-sub">AI 自動分析營養數值</div>
-        </div>
-        <span style="font-size:20px;color:var(--text3)">›</span>
-      </div>
+      <button class="photo-btn" data-action="pick-photo">
+        <i data-icon="camera"></i>
+        <span><b>拍照辨識食物</b><small>AI 估算營養，確認後再加入</small></span>
+        <i data-icon="right"></i>
+      </button>
       <div class="add-form">
-        <div class="add-form-title">✏️ 手動新增食物</div>
+        <div class="add-form-title">手動新增食物</div>
         <div class="form-group">
           <label class="form-label" for="f-name">食物名稱</label>
           <input class="form-input" id="f-name" placeholder="例：雞胸肉" type="text">
@@ -60,10 +58,10 @@
           </div>
         </div>
         <div class="calc-kcal">
-          <span class="calc-kcal-label">🔥 熱量（自動計算）</span>
+          <span class="calc-kcal-label">熱量（自動計算）</span>
           <span class="calc-kcal-val" id="calc-kcal-val">0 kcal</span>
         </div>
-        <button class="btn btn-primary" data-action="add-food">＋ 加入今日</button>
+        <button class="btn btn-primary" data-action="add-food">加入今日</button>
       </div>
       <div class="food-list">
         <div class="section-label">今日食物</div>
@@ -74,7 +72,7 @@
     <!-- 常用食物設定 -->
     <div class="page hidden" id="page-common">
       <div class="add-form">
-        <div class="add-form-title">➕ 新增常用食物</div>
+        <div class="add-form-title">新增常用食物</div>
         <div class="form-group">
           <label class="form-label" for="cf-name">食物名稱</label>
           <input class="form-input" id="cf-name" placeholder="例：我的蛋白飲" type="text">
@@ -119,14 +117,14 @@
             <div class="last-record" id="last-record"></div>
             <div class="set-row set-head"><span></span><span>重量 kg</span><span>次數</span><span></span></div>
             <div id="set-rows"></div>
-            <button class="btn btn-secondary" style="margin:4px 0 12px" data-action="copy-set">＋ 複製上一組</button>
+            <button class="btn btn-secondary" style="margin:4px 0 12px" data-action="copy-set">複製上一組</button>
           </div>
         </div>
 
         <div id="other-fields" hidden>
           <div class="form-group" id="w-stroke-group">
-            <label class="form-label" for="w-stroke">泳式</label>
-            <select class="activity-select" id="w-stroke"></select>
+            <div class="form-label">泳式（可複選）</div>
+            <div class="meal-select" id="w-strokes" style="margin-bottom:0"></div>
             <div class="field-note" id="workout-no-stroke" hidden>還沒有泳式，請先到「運動種類」新增。</div>
           </div>
           <div class="form-group" id="w-name-group">
@@ -159,7 +157,7 @@
       </div>
       <div class="add-form" id="session-card">
         <div class="field-row">
-          <label class="field-row-label" for="session-minutes">⏱ 當天健身總時間<br><span class="field-note">含組間休息，用來估算熱量</span></label>
+          <label class="field-row-label" for="session-minutes">當天健身總時間<br><span class="field-note">含組間休息，用來估算熱量</span></label>
           <input class="settings-row-input" id="session-minutes" type="number" inputmode="numeric" min="0" placeholder="—" data-input="session-minutes">
           <span class="settings-row-unit">分</span>
         </div>
@@ -172,7 +170,7 @@
 
     <!-- 運動種類設定 -->
     <div class="page hidden" id="page-exercises">
-      <div class="page-hint">點右側色塊可以換顏色，會顯示在運動頁的月曆上。</div>
+      <div class="page-hint">每種運動的顏色會顯示在運動頁的月曆上。</div>
       <div id="category-cards"></div>
     </div>
 
@@ -197,7 +195,7 @@
     <!-- 設定 -->
     <div class="page hidden" id="page-settings">
       <div class="settings-card">
-        <div class="settings-card-title">📊 每日營養目標</div>
+        <div class="settings-card-title">每日營養目標</div>
         <div class="settings-row">
           <label class="settings-row-label" for="g-protein">蛋白質</label>
           <input class="settings-row-input" id="g-protein" type="number" inputmode="decimal" min="0" data-input="save-goals">
@@ -220,7 +218,7 @@
         </div>
       </div>
       <div class="settings-card">
-        <div class="settings-card-title">👤 個人資料</div>
+        <div class="settings-card-title">個人資料</div>
         <div class="settings-row">
           <label class="settings-row-label" for="p-height">身高</label>
           <input class="settings-row-input" id="p-height" type="number" inputmode="decimal" min="0" data-input="save-profile">
@@ -253,20 +251,20 @@
         </div>
       </div>
       <div class="settings-card">
-        <div class="settings-card-title">🤖 Gemini API Key</div>
+        <div class="settings-card-title">Gemini API Key</div>
         <div style="font-size:12px;color:var(--text3);margin-bottom:12px;line-height:1.6">
           Key 儲存在你的裝置，只在辨識時傳給 Google。<br>
           前往 <span style="color:var(--accent);font-weight:600">aistudio.google.com</span> 免費取得。
         </div>
         <div class="form-group" style="position:relative">
           <input class="form-input" id="gemini-key-input" type="password" autocomplete="off" placeholder="貼上你的 Gemini API Key" style="padding-right:44px">
-          <button data-action="toggle-key" aria-label="顯示或隱藏 Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:none;background:none;font-size:18px;color:var(--text3)">👁</button>
+          <button data-action="toggle-key" aria-label="顯示或隱藏 Key" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:none;background:none;font-size:20px;color:var(--text2)"><i data-icon="eye"></i></button>
         </div>
         <div style="display:flex;gap:8px">
           <button class="btn btn-primary" style="flex:2" data-action="save-key">儲存 Key</button>
           <button class="btn btn-secondary" style="flex:1" data-action="clear-key">清除</button>
         </div>
-        <button class="btn btn-secondary" style="margin-top:8px;font-size:13px" data-action="test-key">🔍 測試 Key 是否有效</button>
+        <button class="btn btn-secondary" style="margin-top:8px;font-size:13px" data-action="test-key">測試 Key 是否有效</button>
         <div id="key-status" style="margin-top:10px;font-size:12px;text-align:center"></div>
       </div>
     </div>
@@ -279,9 +277,8 @@
 <div class="drawer-overlay" id="drawer-overlay" data-action="toggle-drawer"></div>
 <div class="drawer" id="drawer">
   <div class="drawer-header">
-    <div class="drawer-logo">💪 增肌紀錄</div>
-    <div class="drawer-sub">Muscle Building Tracker</div>
-  </div>
+    <div class="drawer-logo">增肌紀錄</div>
+      </div>
   <nav class="drawer-nav" id="drawer-nav" aria-label="側邊選單"></nav>
 </div>
 
@@ -299,8 +296,8 @@
 </div>
 
 <!-- 拍照辨識視窗 -->
-<div id="ai-modal" data-action="ai-backdrop" style="display:none;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,0.5)">
-  <div style="position:absolute;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;background:var(--surface);border-radius:16px 16px 0 0;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px calc(24px + env(safe-area-inset-bottom))">
+<div id="ai-modal" data-action="ai-backdrop" style="display:none;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,0.6)">
+  <div style="position:absolute;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;background:var(--surface);border-radius:20px 20px 0 0;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px calc(24px + env(safe-area-inset-bottom))">
     <div id="ai-modal-body"></div>
   </div>
 </div>

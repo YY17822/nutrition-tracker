@@ -2,24 +2,25 @@
 import { state } from '../state.js';
 import { $ } from './dom.js';
 import { on } from './events.js';
+import { icon } from './icons.js';
 
 const PAGES = [
-  { id: 'diet', icon: '🍚', label: '飲食', title: '飲食紀錄' },
-  { id: 'common', icon: '⭐', label: '常用食物', title: '常用食物設定' },
-  { id: 'workout', icon: '🏋️', label: '運動', title: '運動紀錄' },
-  { id: 'exercises', icon: '📋', label: '運動種類', title: '運動種類設定' },
-  { id: 'report', icon: '📊', label: '報告', title: '紀錄報告' },
-  { id: 'settings', icon: '⚙️', label: '設定', title: '設定' },
+  { id: 'diet', label: '飲食', title: '飲食紀錄' },
+  { id: 'common', label: '常用食物', title: '常用食物設定' },
+  { id: 'workout', label: '運動', title: '運動紀錄' },
+  { id: 'exercises', label: '運動種類', title: '運動種類設定' },
+  { id: 'report', label: '報告', title: '紀錄報告' },
+  { id: 'settings', label: '設定', title: '設定' },
 ];
 let renderers = {};
 
 export function initNav(pageRenderers) {
   renderers = pageRenderers;
   $('bottom-nav').innerHTML = PAGES.map(p =>
-    `<button class="nav-item" id="nav-${p.id}" data-action="go" data-page="${p.id}"><span class="nav-icon">${p.icon}</span><span>${p.label}</span></button>`
+    `<button class="nav-item" id="nav-${p.id}" data-action="go" data-page="${p.id}">${icon(p.id)}<span>${p.label}</span></button>`
   ).join('');
   $('drawer-nav').innerHTML = PAGES.map(p =>
-    `<button class="drawer-item" id="di-${p.id}" data-action="drawer-go" data-page="${p.id}"><span class="drawer-item-icon">${p.icon}</span>${p.title}</button>`
+    `<button class="drawer-item" id="di-${p.id}" data-action="drawer-go" data-page="${p.id}">${icon(p.id)}${p.title}</button>`
   ).join('');
 }
 

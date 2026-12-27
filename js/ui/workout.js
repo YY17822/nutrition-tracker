@@ -11,12 +11,13 @@ import { fmt } from '../logic/nutrition.js';
 import { categoriesByDate, formatSets, metCalories, parseDraftSets, summarizeWorkouts } from '../logic/workout.js';
 import { $, esc, badges, clearInputs, emptyState, numberOf, showToast } from './dom.js';
 import { on } from './events.js';
+import { icon } from './icons.js';
 import { renderCalendar } from './calendar.js';
 import { browsedMonthRange } from './date-nav.js';
 
 const blankSet = () => ({ weight: '', reps: '' });
 // 尚未送出的選擇與輸入
-const draft = { category: GYM, part: BODY_PARTS[0], moveId: null, sets: [blankSet()] };
+const draft = { category: GYM, part: BODY_PARTS[0], moveId: null, sets: [blankSet()], strokes: new Set() };
 let categories = [];
 
 export async function renderWorkout() {
@@ -44,15 +45,14 @@ function renderCategories() {
   $('workout-categories').innerHTML = categories.map(c => {
     const active = c.id === draft.category;
     return `<button type="button" class="category-btn ${active ? 'active' : ''}" aria-pressed="${active}" data-action="pick-category" data-id="${c.id}"
-      ${active ? `style="border-color:${c.color};background:${c.color}1f"` : ''}>
-      <span class="icon">${c.icon}</span>${c.label}<span class="bar" style="background:${c.color}"></span></button>`;
+      style="--c:${c.color}"><span class="category-icon">${icon(c.id)}</span>${c.label}</button>`;
   }).join('');
 }
 
 async function renderForm() {
   const c = currentCategory();
   const gym = c.id === GYM;
-  $('workout-form-title').textContent = `${c.icon} ${c.label}紀錄`;
+  $('workout-form-title').textContent = `${c.label}紀錄`;
   $('gym-fields').hidden = !gym;
   $('other-fields').hidden = gym;
   $('session-card').hidden = !gym;
@@ -85,12 +85,17 @@ async function renderOtherForm(c) {
   $('workout-submit').hidden = false;
   if (swim) {
     const strokes = await getSwimStrokes();
-    const previous = $('w-stroke').value;
-    $('w-stroke').innerHTML = options(strokes);
-    if (strokes.some(s => s.id === previous)) $('w-stroke').value = previous;
-    $('w-stroke').hidden = $('workout-submit').hidden = !strokes.length;
+    renderStrokes(strokes);
+    $('workout-submit').hidden = !strokes.length;
     $('workout-no-stroke').hidden = strokes.length > 0;
   }
+}
+
+function renderStrokes(strokes) {
+  $('w-strokes').innerHTML = strokes.map(s => {
+    const active = draft.strokes.has(s.id);
+    return `<button type="button" class="meal-badge ${active ? 'active' : ''}" aria-pressed="${active}" data-action="toggle-stroke" data-id="${esc(s.id)}">${esc(s.name)}</button>`;
+  }).join('');
 }
 
 function options(items) {
@@ -101,7 +106,7 @@ async function renderLastRecord() {
   const last = await getLastRecord(draft.moveId, state.selectedDate);
   $('last-record').classList.toggle('none', !last);
   $('last-record').innerHTML = last
-    ? `上次 ${shortDate(last.date)}：${formatSets(last.sets)}${last.note ? `<br>📝 ${esc(last.note)}` : ''}`
+    ? `上次 ${shortDate(last.date)}：${formatSets(last.sets)}${last.note ? `<br>備註：${esc(last.note)}` : ''}`
     : '這個動作還沒有之前的紀錄';
 }
 
@@ -110,7 +115,7 @@ function renderSets() {
       <span class="set-no">${i + 1}</span>
       <input class="form-input" type="number" inputmode="decimal" min="0" step="0.5" placeholder="徒手免填" aria-label="第 ${i + 1} 組重量" value="${esc(s.weight)}" data-input="set-field" data-index="${i}" data-field="weight">
       <input class="form-input" type="number" inputmode="numeric" min="1" step="1" placeholder="次數" aria-label="第 ${i + 1} 組次數" value="${esc(s.reps)}" data-input="set-field" data-index="${i}" data-field="reps">
-      <button type="button" class="food-action-btn" data-action="remove-set" data-index="${i}" aria-label="移除第 ${i + 1} 組" ${draft.sets.length === 1 ? 'disabled' : ''}>✕</button>
+      <button type="button" class="food-action-btn" data-action="remove-set" data-index="${i}" aria-label="移除第 ${i + 1} 組" ${draft.sets.length === 1 ? 'disabled' : ''}>${icon('close')}</button>
     </div>`).join('');
 }
 
@@ -135,7 +140,7 @@ function detailOf(log, c) {
 
 function renderList(logs) {
   if (!logs.length) {
-    $('workout-list').innerHTML = emptyState('🗓️', '這天還沒有運動紀錄');
+    $('workout-list').innerHTML = emptyState('這天還沒有運動紀錄。選一種運動開始記錄。');
     return;
   }
   $('workout-list').innerHTML = logs.map(l => {
@@ -146,9 +151,9 @@ function renderList(logs) {
         <div class="food-item-info">
           <div class="food-item-name">${esc(l.name)} <span class="field-note">${esc(tag)}</span></div>
           <div class="workout-sets">${detailOf(l, c)}</div>
-          ${l.note ? `<div class="workout-note">📝 ${esc(l.note)}</div>` : ''}
+          ${l.note ? `<div class="workout-note">${esc(l.note)}</div>` : ''}
         </div>
-        <button class="food-action-btn del" data-action="delete-workout" data-id="${esc(l.id)}" aria-label="刪除">🗑</button>
+        <button class="food-action-btn del" data-action="delete-workout" data-id="${esc(l.id)}" aria-label="刪除">${icon('trash')}</button>
       </div></div>`;
   }).join('');
 }
@@ -162,16 +167,21 @@ async function buildLog(c) {
     return error ? { error } : { log: { exerciseId: move.id, name: move.name, part: move.part, sets } };
   }
   let name = c.label;
-  if (c.id === 'swim') name = (await getSwimStrokes()).find(s => s.id === $('w-stroke').value)?.name;
+  let strokes;
+  if (c.id === 'swim') {
+    strokes = (await getSwimStrokes()).filter(s => draft.strokes.has(s.id)).map(s => s.name);
+    if (!strokes.length) return { error: '請至少選一種泳式' };
+    name = strokes.join('、');
+  }
   if (c.nameLabel) name = $('w-name').value.trim();
-  if (!name) return { error: `請輸入${c.nameLabel || '泳式'}` };
+  if (!name) return { error: `請輸入${c.nameLabel}` };
   const minutes = numberOf('w-minutes');
   if (minutes <= 0) return { error: '請輸入運動時間' };
   const optional = (enabled, id) => (enabled && numberOf(id) > 0 ? numberOf(id) : null);
   const { weight } = await getProfile();
   return {
     log: {
-      name, minutes,
+      name, minutes, ...(strokes && { strokes }),
       distance: optional(c.distanceUnit, 'w-distance'),
       elevation: optional(c.elevation, 'w-elevation'),
       calories: metCalories(c.met, weight, minutes),
@@ -188,6 +198,10 @@ on({
     return renderForm();
   },
   'pick-part': ({ value }) => { draft.part = value; return renderGymForm(); },
+  'toggle-stroke': async ({ id }) => {
+    if (!draft.strokes.delete(id)) draft.strokes.add(id);
+    renderStrokes(await getSwimStrokes());
+  },
   'workout-move': (_, el) => { draft.moveId = el.value; return renderLastRecord(); },
   'set-field': ({ index, field }, el) => { draft.sets[index][field] = el.value; },
   'copy-set': () => { draft.sets.push({ ...draft.sets.at(-1) }); renderSets(); },
@@ -209,8 +223,9 @@ on({
     if (error) { showToast(error); return; }
     await addWorkoutLog({ date: state.selectedDate, category: draft.category, ...log, note: $('w-note').value.trim() });
     draft.sets = [blankSet()];
+    draft.strokes.clear();
     clearInputs('w-name', 'w-minutes', 'w-distance', 'w-elevation', 'w-note');
-    showToast(`✅ 已加入：${log.name}`);
+    showToast(`已加入：${log.name}`);
     await renderWorkout();
   },
   'delete-workout': async ({ id }) => {

@@ -5,6 +5,7 @@ import './ui/photo.js';
 import { state, selectDate } from './state.js';
 import { todayStr } from './logic/date.js';
 import { startEvents } from './ui/events.js';
+import { fillIcons } from './ui/icons.js';
 import { initNav, switchPage, refreshPage } from './ui/nav.js';
 import { renderDiet } from './ui/diet.js';
 import { renderCommonFoods } from './ui/common-foods.js';
@@ -16,6 +17,7 @@ import { migrateWorkouts } from './data/migrate.js';
 
 migrateWorkouts();
 
+fillIcons();
 initNav({
   diet: renderDiet,
   common: renderCommonFoods,

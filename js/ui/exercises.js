@@ -6,6 +6,7 @@ import {
 } from '../data/workouts.js';
 import { $, esc, badges, showToast } from './dom.js';
 import { on } from './events.js';
+import { icon } from './icons.js';
 
 let openColorFor = null;       // 正在選顏色的類別
 let newMovePart = BODY_PARTS[0];
@@ -16,7 +17,7 @@ export async function renderExercises() {
   const [categories, moves, strokes] = await Promise.all([getCategories(), getGymMoves(), getSwimStrokes()]);
   const bodies = { [GYM]: gymBody(moves), swim: swimBody(strokes) };
   $('category-cards').innerHTML = categories.map(c => `<div class="settings-card">
-      <div class="category-head"><span>${c.icon}</span><span class="name">${c.label}</span>
+      <div class="category-head"><span style="color:${c.color}">${icon(c.id)}</span><span class="name">${c.label}</span>
         <button type="button" class="color-btn" data-action="toggle-colors" data-id="${c.id}" aria-expanded="${openColorFor === c.id}"><i style="background:${c.color}"></i>顏色</button>
       </div>
       ${openColorFor === c.id ? swatches(c, categories) : ''}
@@ -36,7 +37,7 @@ function swatches(category, categories) {
 }
 
 function chips(items, action) {
-  return `<div class="chips">${items.map(i => `<span class="chip">${esc(i.name)}<button type="button" data-action="${action}" data-id="${esc(i.id)}" aria-label="刪除${esc(i.name)}">✕</button></span>`).join('')}</div>`;
+  return `<div class="chips">${items.map(i => `<span class="chip">${esc(i.name)}<button type="button" data-action="${action}" data-id="${esc(i.id)}" aria-label="刪除${esc(i.name)}">${icon('close')}</button></span>`).join('')}</div>`;
 }
 
 function addRow(id, placeholder, action) {
@@ -63,7 +64,7 @@ async function addNamed(inputId, existing, save) {
   if (existing.some(x => x.name === name)) { showToast('已經有這個名稱了'); return; }
   await save(name);
   $(inputId).value = '';
-  showToast(`✅ 已新增：${name}`);
+  showToast(`已新增：${name}`);
   await renderExercises();
 }
 

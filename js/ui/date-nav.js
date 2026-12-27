@@ -3,6 +3,7 @@ import { state, selectDate } from '../state.js';
 import { monthDates, todayStr, dowOf } from '../logic/date.js';
 import { $ } from './dom.js';
 import { on } from './events.js';
+import { icon } from './icons.js';
 import { refreshPage } from './nav.js';
 
 export function browsedMonthRange() {
@@ -20,9 +21,9 @@ export function renderDateNav(containerId, datesWithData) {
 
   $(containerId).innerHTML = `
     <div class="date-nav">
-      <button class="date-nav-arrow" data-action="change-month" data-dir="-1" aria-label="上個月">‹</button>
+      <button class="date-nav-arrow" data-action="change-month" data-dir="-1" aria-label="上個月">${icon('left')}</button>
       <span class="date-nav-title" data-action="go-today">${state.browseYear}年 ${state.browseMonth + 1}月</span>
-      <button class="date-nav-arrow" data-action="change-month" data-dir="1" aria-label="下個月">›</button>
+      <button class="date-nav-arrow" data-action="change-month" data-dir="1" aria-label="下個月">${icon('right')}</button>
     </div>
     <div class="date-scroller"><div class="date-row">${chips}</div></div>`;
 

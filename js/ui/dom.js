@@ -17,8 +17,8 @@ export function showToast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
 }
 
-export function emptyState(icon, html) {
-  return `<div class="empty"><div class="empty-icon">${icon}</div><div class="empty-text">${html}</div></div>`;
+export function emptyState(html) {
+  return `<div class="empty">${html}</div>`;
 }
 
 export function badges(options, selected, action) {

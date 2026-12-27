@@ -31,7 +31,7 @@ export async function renderReport() {
     ['總訓練量', fmt(w.volume).toLocaleString(), 'kg'],
     ['估算運動熱量', w.hasCalories ? w.calories.toLocaleString() : '—', w.hasCalories ? 'kcal' : ''],
   ]);
-  $('volume-chart').innerHTML = bars(volumeByDate(dates, workouts).map(d => ({ label: dowOf(d.date), value: Math.round(d.volume) })), 'protein');
+  $('volume-chart').innerHTML = bars(volumeByDate(dates, workouts).map(d => ({ label: dowOf(d.date), value: Math.round(d.volume) })), 'volume');
   renderParts(setsByPart(workouts));
   await renderProgress();
 }
@@ -73,7 +73,7 @@ async function renderProgress() {
   $('progress-select').value = progressId;
   const { unit, points } = exerciseProgress(logs.filter(l => l.exerciseId === progressId));
   $('progress-title').textContent = unit === 'kg' ? '單一動作進步（每次最大重量 kg）' : '單一動作進步（每次最多次數）';
-  $('progress-chart').innerHTML = bars(points.map(p => ({ label: shortDate(p.date), value: p.value })), 'protein');
+  $('progress-chart').innerHTML = bars(points.map(p => ({ label: shortDate(p.date), value: p.value })), 'volume');
 }
 
 on({ 'progress-select': (_, el) => { progressId = el.value; return renderProgress(); } });

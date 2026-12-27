@@ -14,7 +14,7 @@ export async function renderSettings() {
   PROFILE_KEYS.forEach(k => { $('p-' + k).value = profile[k]; });
   renderEnergy(profile);
   $('gemini-key-input').value = '';
-  if (key) keyStatus('✅ API Key 已設定', 'accent'); else keyStatus('尚未設定 API Key', 'text3');
+  if (key) keyStatus('API Key 已設定', 'accent'); else keyStatus('尚未設定 API Key', 'text3');
 }
 
 function renderEnergy(profile) {
@@ -47,8 +47,8 @@ on({
     await saveGeminiKey(key);
     input.value = '';
     input.type = 'password';
-    keyStatus('✅ API Key 已儲存（僅存於本裝置）', 'accent');
-    showToast('✅ Gemini API Key 已儲存');
+    keyStatus('API Key 已儲存（僅存於本裝置）', 'accent');
+    showToast('Gemini API Key 已儲存');
   },
   'clear-key': async () => {
     await clearGeminiKey();
@@ -63,12 +63,12 @@ on({
   'test-key': async () => {
     const key = await getGeminiKey();
     if (!key) { showToast('請先儲存 API Key'); return; }
-    keyStatus('⏳ 測試中...', 'text3');
+    keyStatus('測試中...', 'text3');
     try {
       await testKey(key);
-      keyStatus('✅ Key 有效，API 連線正常！', 'accent');
+      keyStatus('Key 有效，API 連線正常！', 'accent');
     } catch (err) {
-      keyStatus('❌ ' + err.message, 'danger');
+      keyStatus('' + err.message, 'danger');
     }
   },
 });

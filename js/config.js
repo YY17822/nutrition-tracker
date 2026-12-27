@@ -7,13 +7,12 @@ export const DEFAULT_PROFILE = { height: 175, weight: 70, age: 25, activity: 1.5
 export const BULK_SURPLUS = 300;
 
 export const DEFAULT_COMMON_FOODS = [
-  { id: 'cf1', name: '雞胸肉', protein: 31, carbs: 0, fat: 3.6, emoji: '🍗' },
-  { id: 'cf2', name: '白飯', protein: 2.7, carbs: 28, fat: 0.3, emoji: '🍚' },
-  { id: 'cf3', name: '蛋白飲', protein: 35, carbs: 40, fat: 10, emoji: '🥤' },
-  { id: 'cf4', name: '茶葉蛋', protein: 7, carbs: 1, fat: 5, emoji: '🥚' },
-  { id: 'cf5', name: '地瓜', protein: 1.6, carbs: 20, fat: 0.1, emoji: '🍠' },
+  { id: 'cf1', name: '雞胸肉', protein: 31, carbs: 0, fat: 3.6 },
+  { id: 'cf2', name: '白飯', protein: 2.7, carbs: 28, fat: 0.3 },
+  { id: 'cf3', name: '蛋白飲', protein: 35, carbs: 40, fat: 10 },
+  { id: 'cf4', name: '茶葉蛋', protein: 7, carbs: 1, fat: 5 },
+  { id: 'cf5', name: '地瓜', protein: 1.6, carbs: 20, fat: 0.1 },
 ];
-export const FOOD_EMOJIS = ['🍗','🥩','🥚','🐟','🥛','🍚','🍞','🥔','🌽','🥦','🥑','🫐','🍌','🍎','🥤','🧃'];
 
 // ─── 運動 ───
 export const GYM = 'gym';
@@ -21,18 +20,18 @@ export const GYM = 'gym';
 // 運動類別。color 是預設顏色，使用者可在「運動種類」更換。
 // met 是運動強度係數，用來粗估熱量；健身含組間休息，取偏保守的值。
 export const CATEGORIES = [
-  { id: 'gym', label: '健身', icon: '🏋️', color: '#0f7a4a', met: 3.5 },
-  { id: 'run', label: '跑步', icon: '🏃', color: '#f08a24', met: 8.3, distanceUnit: 'km' },
-  { id: 'swim', label: '游泳', icon: '🏊', color: '#1d5fd6', met: 5.8, distanceUnit: 'm' },
-  { id: 'bike', label: '騎單車', icon: '🚴', color: '#c77dff', met: 7, distanceUnit: 'km' },
-  { id: 'hike', label: '爬山', icon: '⛰️', color: '#6e4510', met: 6, distanceUnit: 'km', elevation: true },
-  { id: 'ball', label: '打球', icon: '🏀', color: '#d42a4e', met: 6, nameLabel: '球類', namePlaceholder: '例：籃球' },
-  { id: 'other', label: '其他', icon: '✨', color: '#8a8f98', met: 4, nameLabel: '運動名稱', namePlaceholder: '例：瑜珈' },
+  { id: 'gym', label: '健身', color: '#35c27d', met: 3.5 },
+  { id: 'run', label: '跑步', color: '#ff9533', met: 8.3, distanceUnit: 'km' },
+  { id: 'swim', label: '游泳', color: '#4c8dff', met: 5.8, distanceUnit: 'm' },
+  { id: 'bike', label: '騎單車', color: '#c79bff', met: 7, distanceUnit: 'km' },
+  { id: 'hike', label: '爬山', color: '#96602f', met: 6, distanceUnit: 'km', elevation: true },
+  { id: 'ball', label: '打球', color: '#f2465f', met: 6, nameLabel: '球類', namePlaceholder: '例：籃球' },
+  { id: 'other', label: '其他', color: '#8f98a5', met: 4, nameLabel: '運動名稱', namePlaceholder: '例：瑜珈' },
 ];
 // 可選顏色（挑過彼此分得開的色，前 7 個是各類別的預設色）
 export const CATEGORY_COLORS = [
-  '#0f7a4a', '#f08a24', '#1d5fd6', '#c77dff', '#6e4510',
-  '#d42a4e', '#8a8f98', '#14a3a8', '#e0b400', '#f07ab8',
+  '#35c27d', '#ff9533', '#4c8dff', '#c79bff', '#96602f',
+  '#f2465f', '#8f98a5', '#25b8bd', '#f5cf3d', '#ff9ccb',
 ];
 
 export const BODY_PARTS = ['胸', '背', '腿', '肩', '手臂', '臀', '核心'];
