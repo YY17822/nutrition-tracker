@@ -61,6 +61,7 @@ function renderMeals() {
 }
 
 function renderFoodList(logs) {
+  $('food-edit-hint').hidden = !logs.length;
   if (!logs.length) {
     $('food-list').innerHTML = emptyState('這天還沒有紀錄。從上方快速加入，或拍照、手動新增。');
     return;
@@ -70,11 +71,13 @@ function renderFoodList(logs) {
       <div class="food-group-name">${meal}</div>
       ${logs.filter(l => l.meal === meal).map(it => `
         <div class="food-item"><div class="food-item-inner">
+          <button type="button" class="row-btn" data-action="edit-food" data-id="${esc(it.id)}">
           <div class="food-item-info">
             <div class="food-item-name">${esc(it.name)}</div>
             <div class="food-item-macros">蛋白 ${fmt(it.protein)}g・碳水 ${fmt(it.carbs)}g・脂肪 ${fmt(it.fat)}g</div>
           </div>
           <div class="food-item-cal">${Math.round(it.calories)} kcal</div>
+          </button>
           <button class="food-action-btn del" data-action="delete-food" data-id="${esc(it.id)}" data-name="${esc(it.name)}" aria-label="刪除">${icon('trash')}</button>
         </div></div>`).join('')}
     </div>`).join('');

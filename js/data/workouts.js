@@ -66,6 +66,10 @@ export async function getLastRecord(exerciseId, beforeDate) {
 export async function addWorkoutLog(log) {
   write(LOGS, [...read(LOGS, []), { id: newId(), ...log }]);
 }
+export async function getWorkoutLog(id) { return read(LOGS, []).find(l => l.id === id); }
+export async function updateWorkoutLog(id, changes) {
+  write(LOGS, read(LOGS, []).map(l => (l.id === id ? { ...l, ...changes } : l)));
+}
 export async function deleteWorkoutLog(id) {
   write(LOGS, read(LOGS, []).filter(l => l.id !== id));
 }

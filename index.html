@@ -78,6 +78,7 @@
       </div>
       <div class="food-list">
         <div class="section-label">今日食物</div>
+        <div class="field-note" id="food-edit-hint" hidden>點一下任一筆可以修改。</div>
         <div id="food-list"></div>
       </div>
     </div>
@@ -131,7 +132,7 @@
             <div class="last-record" id="last-record"></div>
             <div class="set-row set-head"><span></span><span>重量 kg</span><span>次數</span><span></span></div>
             <div id="set-rows"></div>
-            <button class="btn btn-secondary" style="margin:4px 0 12px" data-action="copy-set">複製上一組</button>
+            <button class="btn btn-secondary" style="margin:4px 0 12px" data-action="copy-set" data-editor="set-rows">複製上一組</button>
           </div>
         </div>
 
@@ -178,6 +179,7 @@
       </div>
       <div class="food-list">
         <div class="day-head"><span id="workout-day"></span><span class="day-summary" id="workout-summary"></span></div>
+        <div class="field-note" id="workout-edit-hint" hidden>點一下任一筆可以修改。</div>
         <div id="workout-list"></div>
       </div>
     </div>
@@ -311,6 +313,18 @@
     <div class="calc-kcal" id="qm-preview"></div>
     <button class="btn btn-primary" data-action="quick-confirm">加入今日</button>
   </div></div>
+</div>
+
+<!-- 編輯紀錄視窗 -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="sheet-head">
+      <button data-action="edit-cancel">取消</button>
+      <h2 id="edit-title"></h2>
+      <button class="sheet-save" data-action="edit-save">儲存</button>
+    </div>
+    <div class="modal-scroll" id="edit-body"></div>
+  </div>
 </div>
 
 <!-- 刪除確認視窗 -->

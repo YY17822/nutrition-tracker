@@ -14,6 +14,10 @@ export async function addFoodLog(log) {
   write(LOGS, [...read(LOGS, []), row]);
   return row;
 }
+export async function getFoodLog(id) { return read(LOGS, []).find(l => l.id === id); }
+export async function updateFoodLog(id, changes) {
+  write(LOGS, read(LOGS, []).map(l => (l.id === id ? { ...l, ...changes } : l)));
+}
 export async function deleteFoodLog(id) {
   write(LOGS, read(LOGS, []).filter(l => l.id !== id));
 }

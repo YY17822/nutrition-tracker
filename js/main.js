@@ -2,6 +2,8 @@
 import './app-icon.js';
 import './ui/quick-add.js';
 import './ui/photo.js';
+import './ui/edit-food.js';
+import './ui/edit-workout.js';
 import { state, selectDate } from './state.js';
 import { todayStr } from './logic/date.js';
 import { startEvents } from './ui/events.js';

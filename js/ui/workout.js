@@ -14,11 +14,12 @@ import { on } from './events.js';
 import { confirmDelete } from './confirm.js';
 import { icon } from './icons.js';
 import { renderCalendar } from './calendar.js';
+import { createSetEditor } from './set-editor.js';
 import { browsedMonthRange } from './date-nav.js';
 
-const blankSet = () => ({ weight: '', reps: '' });
+const setEditor = createSetEditor('set-rows');
 // 尚未送出的選擇與輸入
-const draft = { category: GYM, part: BODY_PARTS[0], moveId: null, sets: [blankSet()], strokes: new Set() };
+const draft = { category: GYM, part: BODY_PARTS[0], moveId: null, strokes: new Set() };
 let categories = [];
 
 export async function renderWorkout() {
@@ -70,7 +71,7 @@ async function renderGymForm() {
   if (!moves.some(m => m.id === draft.moveId)) draft.moveId = moves[0].id;
   $('workout-move').innerHTML = options(moves);
   $('workout-move').value = draft.moveId;
-  renderSets();
+  setEditor.render();
   await renderLastRecord();
 }
 
@@ -111,15 +112,6 @@ async function renderLastRecord() {
     : '這個動作還沒有之前的紀錄';
 }
 
-function renderSets() {
-  $('set-rows').innerHTML = draft.sets.map((s, i) => `<div class="set-row">
-      <span class="set-no">${i + 1}</span>
-      <input class="form-input" type="number" inputmode="decimal" min="0" step="0.5" placeholder="徒手免填" aria-label="第 ${i + 1} 組重量" value="${esc(s.weight)}" data-input="set-field" data-index="${i}" data-field="weight">
-      <input class="form-input" type="number" inputmode="numeric" min="1" step="1" placeholder="次數" aria-label="第 ${i + 1} 組次數" value="${esc(s.reps)}" data-input="set-field" data-index="${i}" data-field="reps">
-      <button type="button" class="food-action-btn" data-action="remove-set" data-index="${i}" aria-label="移除第 ${i + 1} 組" ${draft.sets.length === 1 ? 'disabled' : ''}>${icon('close')}</button>
-    </div>`).join('');
-}
-
 function renderSummary(logs, sessions) {
   const s = summarizeWorkouts(logs, sessions);
   $('workout-day').textContent = `${shortDate(state.selectedDate)}（${dowOf(state.selectedDate)}）紀錄`;
@@ -140,6 +132,7 @@ function detailOf(log, c) {
 }
 
 function renderList(logs) {
+  $('workout-edit-hint').hidden = !logs.length;
   if (!logs.length) {
     $('workout-list').innerHTML = emptyState('這天還沒有運動紀錄。選一種運動開始記錄。');
     return;
@@ -149,11 +142,11 @@ function renderList(logs) {
     const tag = l.category === GYM ? l.part : (l.name === c.label ? '' : c.label);
     return `<div class="food-item"><div class="food-item-inner">
         <span class="color-bar" style="background:${themed(c.color)}"></span>
-        <div class="food-item-info">
+        <button type="button" class="row-btn" data-action="edit-workout" data-id="${esc(l.id)}"><div class="food-item-info">
           <div class="food-item-name">${esc(l.name)} <span class="field-note">${esc(tag)}</span></div>
           <div class="workout-sets">${detailOf(l, c)}</div>
           ${l.note ? `<div class="workout-note">${esc(l.note)}</div>` : ''}
-        </div>
+        </div></button>
         <button class="food-action-btn del" data-action="delete-workout" data-id="${esc(l.id)}" data-name="${esc(l.name)}" aria-label="刪除">${icon('trash')}</button>
       </div></div>`;
   }).join('');
@@ -164,7 +157,7 @@ async function buildLog(c) {
   if (c.id === GYM) {
     const move = (await getGymMoves()).find(m => m.id === draft.moveId);
     if (!move) return { error: '請先選擇動作' };
-    const { sets, error } = parseDraftSets(draft.sets);
+    const { sets, error } = parseDraftSets(setEditor.sets);
     return error ? { error } : { log: { exerciseId: move.id, name: move.name, part: move.part, sets } };
   }
   let name = c.label;
@@ -204,9 +197,6 @@ on({
     renderStrokes(await getSwimStrokes());
   },
   'workout-move': (_, el) => { draft.moveId = el.value; return renderLastRecord(); },
-  'set-field': ({ index, field }, el) => { draft.sets[index][field] = el.value; },
-  'copy-set': () => { draft.sets.push({ ...draft.sets.at(-1) }); renderSets(); },
-  'remove-set': ({ index }) => { draft.sets.splice(Number(index), 1); renderSets(); },
 
   'session-minutes': async (_, el) => {
     const date = state.selectedDate;
@@ -223,7 +213,7 @@ on({
     const { log, error } = await buildLog(currentCategory());
     if (error) { showToast(error); return; }
     await addWorkoutLog({ date: state.selectedDate, category: draft.category, ...log, note: $('w-note').value.trim() });
-    draft.sets = [blankSet()];
+    setEditor.reset();
     draft.strokes.clear();
     clearInputs('w-name', 'w-minutes', 'w-distance', 'w-elevation', 'w-note');
     showToast(`已加入：${log.name}`);

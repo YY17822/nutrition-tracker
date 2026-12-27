@@ -198,3 +198,14 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 #common-food-list .common-food-item{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:var(--bg)}
 .sorting .common-food-item{transition:transform .18s ease}
 #common-food-list .common-food-item.dragging{transition:none;position:relative;z-index:2;background:var(--surface);border-color:transparent;border-radius:var(--r-sm);box-shadow:0 0 0 10px var(--surface),0 10px 24px 8px rgba(0,0,0,.28);cursor:grabbing}
+
+/* 編輯視窗：按鈕放上方，手機鍵盤打開時也按得到 */
+.row-btn{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;margin:-13px 0;padding:13px 0}
+.row-btn:active{opacity:.6}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.sheet-head h2{font-size:17px;font-weight:600}
+.sheet-head button{min-height:44px;min-width:64px;padding:0 10px;font-size:16px;color:var(--text2)}
+.sheet-head .sheet-save{color:var(--text);font-weight:600}
+#edit-body{padding-top:18px}
+input[type=date]{appearance:none;-webkit-appearance:none;min-width:0;display:block;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
