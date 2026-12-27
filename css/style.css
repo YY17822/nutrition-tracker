@@ -219,3 +219,8 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 #edit-body{padding-top:18px}
 input[type=date]{appearance:none;-webkit-appearance:none;min-width:0;display:block;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
+
+/* 雲端同步 */
+.account-note{font-size:14px;line-height:1.6;color:var(--text2);margin-bottom:14px;overflow-wrap:anywhere}
+.account-email{font-size:16px;font-weight:600;margin-bottom:4px;overflow-wrap:anywhere}
+.account-error{color:var(--danger)}

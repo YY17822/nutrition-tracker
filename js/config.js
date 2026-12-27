@@ -1,5 +1,10 @@
 // 常數與預設值。要調整預設內容，改這個檔案就好。
 
+// 雲端資料庫。這兩個值本來就會公開，資料由登入與 RLS 保護；secret key 絕對不能放進來
+export const SUPABASE_URL = 'https://ojjplngsnovqeyuvagzi.supabase.co';
+export const SUPABASE_KEY = 'sb_publishable_aghJ5ZyZnxphMiVri6zZcQ_Fm92pmMq';
+export const SUPABASE_SCHEMA = 'nutrition_tracker';
+
 export const MEALS = ['早餐', '午餐', '晚餐', '點心', '其他'];
 
 export const DEFAULT_GOALS = { protein: 160, carbs: 350, fat: 70 }; // 熱量由三者算出，不另外設定

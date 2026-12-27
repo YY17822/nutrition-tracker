@@ -6,6 +6,7 @@ import { $, esc, showToast } from './dom.js';
 import { on } from './events.js';
 import { confirmDelete } from './confirm.js';
 import { renderThemeSelect } from './theme.js';
+import { renderAccount } from './account.js';
 
 const GOAL_KEYS = ['protein', 'carbs', 'fat'];
 const PROFILE_KEYS = ['height', 'weight', 'age', 'activity'];
@@ -18,6 +19,7 @@ export async function loadSettings() {
     renderGoalCalories(goals);
     renderEnergy(profile);
     renderThemeSelect(theme);
+    renderAccount();
     fill('gemini-key-input', '');
     if (key) keyStatus('API Key 已設定', 'accent'); else keyStatus('尚未設定 API Key', 'text3');
   };

@@ -8,7 +8,8 @@ export function esc(value) {
 // 類別顏色以深色版色碼儲存；亮色主題有對應版本時自動換用（見 css/theme.css）
 export function themed(color) { return `var(--c-${color.slice(1)}, ${color})`; }
 
-export function numberOf(id) { return parseFloat($(id).value) || 0; }
+// 讀輸入框的數字；空白或負數都當成 0
+export function numberOf(id) { return Math.max(0, parseFloat($(id).value) || 0); }
 export function clearInputs(...ids) { ids.forEach(id => { $(id).value = ''; }); }
 
 let toastTimer;

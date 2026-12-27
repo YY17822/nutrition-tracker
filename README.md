@@ -24,16 +24,16 @@ python3 -m http.server 8000
 | `js/config.js` | 預設值與常數 |
 | `js/state.js` | 目前頁面、選取日期 |
 | `js/logic/` | 純計算：日期、營養、運動 |
-| `js/data/` | 資料讀寫，只有 `storage.js` 會碰 localStorage；`migrate.js` 轉換舊格式的運動紀錄 |
-| `js/services/` | `gemini.js` 拍照辨識的指令與呼叫、`image.js` 照片縮圖 |
+| `js/data/` | 資料讀寫：`tables.js` 手機上的資料表、`sync.js` 雲端同步、`migrate.js` 轉換舊格式；只有 `storage.js` 會碰 localStorage |
+| `js/services/` | `supabase.js` 登入與雲端資料、`gemini.js` 拍照辨識、`image.js` 照片縮圖、`offline.js` 啟用離線快取 |
+| `sw.js` | 離線快取，自動找出 App 用到的檔案 |
 | `js/ui/` | 各頁畫面，一頁一個檔案；`icons.js` 是圖示 |
 | `supabase/schema.sql` | 雲端資料庫的建表語法，貼到 Supabase 的 SQL Editor 執行 |
 | `backup/` | 拆檔前的原始版本 |
-
-之後接 Supabase，主要改 `js/data/` 裡的函式內容。
 
 ## 寫法約定
 
 - **頁面**：每頁匯出一個 `loadXxx()`，先載入資料，再回傳「畫出來」的函式。資料改變後呼叫 `refreshPage()`，由 `nav.js` 確保只畫最新的結果。
 - **事件**：HTML 寫 `data-action="名稱"`，頁面用 `on({ 名稱() {} })` 登記。同一個按鈕處理完之前不會重複執行。
 - **運動欄位**：新增和編輯共用 `ui/workout-form.js`，檢查規則在 `logic/workout.js` 的 `buildWorkoutFields`。
+- **資料**：一律先存手機，再由 `sync.js` 在背景上傳。刪除只做標記（`is_deleted`），才能同步到其他裝置。

@@ -14,9 +14,13 @@ import { loadWorkout } from './ui/workout.js';
 import { loadExercises } from './ui/exercises.js';
 import { loadReport } from './ui/report.js';
 import { loadSettings } from './ui/settings.js';
-import { migrateWorkouts } from './data/migrate.js';
+import { migrate } from './data/migrate.js';
+import { startSync } from './data/sync.js';
+import { startOffline } from './services/offline.js';
+import { showToast } from './ui/dom.js';
+import { renderAccount } from './ui/account.js';
 
-migrateWorkouts();
+migrate();
 
 fillIcons();
 initNav({
@@ -50,4 +54,12 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
   }, { passive: false });
 });
 
+// 下載到新資料後更新畫面；正在輸入或拖移時先等一下，不打斷操作
+function refreshWhenIdle() {
+  const busy = document.activeElement?.matches('input, textarea, select') || document.querySelector('.sorting');
+  if (busy) setTimeout(refreshWhenIdle, 1000); else refreshPage();
+}
+
 switchPage('diet');
+startSync({ status: renderAccount, data: refreshWhenIdle });
+startOffline({ onUpdate: () => showToast('有新版本，關掉 App 重開後生效') });

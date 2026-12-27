@@ -179,6 +179,30 @@
     <!-- 設定 -->
     <div class="page hidden" id="page-settings">
       <div class="settings-card">
+        <div class="settings-card-title">雲端同步</div>
+        <form id="account-form" data-submit="sign-in">
+          <p class="account-note">登入後，紀錄會自動備份到雲端並同步到其他裝置。不登入也能照常使用。</p>
+          <div class="form-group">
+            <label class="form-label" for="account-email-input">Email</label>
+            <input class="form-input" id="account-email-input" type="email" autocomplete="username" autocapitalize="none">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="account-password">密碼</label>
+            <input class="form-input" id="account-password" type="password" autocomplete="current-password">
+          </div>
+          <p class="account-note account-error" id="account-error" hidden></p>
+          <button class="btn btn-primary" id="sign-in-btn" type="submit">登入</button>
+        </form>
+        <div id="account-info" hidden>
+          <div class="account-email" id="account-email"></div>
+          <div class="account-note" id="sync-status" aria-live="polite"></div>
+          <div class="ai-btn-row" style="margin-top:4px">
+            <button class="btn btn-secondary" data-action="sync-now">立即同步</button>
+            <button class="btn btn-secondary" data-action="sign-out">登出</button>
+          </div>
+        </div>
+      </div>
+      <div class="settings-card">
         <div class="settings-card-title">外觀</div>
         <div class="segmented" id="theme-select" role="group" aria-label="外觀"></div>
       </div>
