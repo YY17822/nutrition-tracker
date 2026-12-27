@@ -1,5 +1,4 @@
 // 啟動：把各頁接起來
-import './app-icon.js';
 import './ui/quick-add.js';
 import './ui/photo.js';
 import './ui/edit-food.js';
