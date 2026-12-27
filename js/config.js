@@ -59,5 +59,6 @@ export const DEFAULT_SWIM_STROKES = [
   { id: 'sw4', name: '蝶式' },
 ];
 
-// 拍照辨識的模型：先用第一個，忙線或額度用完才換下一個
-export const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+// 拍照辨識的模型：先用第一個，沒回應、忙線或額度用完才換下一個
+// （gemini-3.8-flash 在免費方案常常太慢，2026-12 改用 3.6）
+export const GEMINI_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];

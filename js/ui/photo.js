@@ -46,14 +46,23 @@ async function start() {
   const apiKey = await getGeminiKey();
   const current = request = new AbortController();
   sheet('辨識中', `${photoTag()}
-    <div class="ai-loading"><div class="ai-spinner"></div><div>正在辨識每樣食物和份量⋯</div></div>`);
+    <div class="ai-loading"><div class="ai-spinner"></div><div id="ai-status">正在辨識每樣食物和份量⋯</div><div class="field-note" id="ai-seconds"></div></div>`);
+  const begin = Date.now();
+  const ticker = setInterval(() => {
+    if (request === current) $('ai-seconds').textContent = `已等候 ${Math.round((Date.now() - begin) / 1000)} 秒`;
+  }, 1000);
   try {
-    const result = await analyzeFood({ apiKey, base64: photo.base64, mime: photo.mime, description, signal: current.signal });
+    const result = await analyzeFood({ apiKey, base64: photo.base64, mime: photo.mime, description, signal: current.signal,
+      onBackup: () => { if (request === current) $('ai-status').textContent = '主要模型沒有回應，改用備用模型⋯'; },
+    });
+    clearInterval(ticker);
     if (request !== current) return; // 等待時已關閉或重新辨識
     if (result.items.length) showResult(result);
     else showError(result.note || '照片裡認不出食物');
   } catch (err) {
     if (request === current) showError(err.message || '發生錯誤');
+  } finally {
+    clearInterval(ticker);
   }
 }
 
@@ -76,7 +85,7 @@ function showResult({ mealName, items: found, note, usedBackup }) {
     <div id="ai-items"></div>
     <div class="ai-total" id="ai-total" aria-live="polite"></div>
     ${note ? `<p class="ai-note">${esc(note)}</p>` : ''}
-    ${usedBackup ? '<p class="ai-note">主要模型忙線，這次改用備用模型，準確度可能較低。</p>' : ''}
+    ${usedBackup ? '<p class="ai-note">主要模型沒有回應或忙線，這次改用備用模型，準確度可能較低。</p>' : ''}
     <button class="btn btn-primary" data-action="ai-add">加入紀錄</button>
     <div class="ai-again">
       ${descriptionField('不準嗎？補充說明後再辨識一次')}

@@ -75,10 +75,14 @@ on({
   'test-key': async () => {
     const key = await getGeminiKey();
     if (!key) { showToast('請先儲存 API Key'); return; }
-    keyStatus('測試中...', 'text3');
+    keyStatus('測試中，最多約 30 秒⋯', 'text3');
     try {
-      await testKey(key);
-      keyStatus('Key 有效，API 連線正常！', 'accent');
+      const results = await testKey(key);
+      const usable = results.some(r => !r.error);
+      keyStatus([
+        usable ? 'Key 有效，可以使用拍照辨識' : 'Key 有效，但目前沒有模型回應，請稍後再試',
+        ...results.map(r => `${r.model}：${r.error || `正常（${r.seconds.toFixed(1)} 秒）`}`),
+      ].join('\n'), usable ? 'accent' : 'danger');
     } catch (err) {
       keyStatus('' + err.message, 'danger');
     }
