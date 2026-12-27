@@ -1,0 +1,74 @@
+// 設定頁：營養目標、個人資料、Gemini API Key
+import { getGoals, saveGoals, getProfile, saveProfile, getGeminiKey, saveGeminiKey, clearGeminiKey } from '../data/settings.js';
+import { calcEnergy } from '../logic/nutrition.js';
+import { testKey } from '../services/gemini.js';
+import { $, esc, showToast } from './dom.js';
+import { on } from './events.js';
+
+const GOAL_KEYS = ['protein', 'carbs', 'fat', 'calories'];
+const PROFILE_KEYS = ['height', 'weight', 'age', 'activity'];
+
+export async function renderSettings() {
+  const [goals, profile, key] = await Promise.all([getGoals(), getProfile(), getGeminiKey()]);
+  GOAL_KEYS.forEach(k => { $('g-' + k).value = goals[k]; });
+  PROFILE_KEYS.forEach(k => { $('p-' + k).value = profile[k]; });
+  renderEnergy(profile);
+  $('gemini-key-input').value = '';
+  if (key) keyStatus('✅ API Key 已設定', 'accent'); else keyStatus('尚未設定 API Key', 'text3');
+}
+
+function renderEnergy(profile) {
+  const { bmr, tdee, bulk } = calcEnergy(profile);
+  $('bmr-val').textContent = bmr + ' kcal';
+  $('tdee-val').textContent = tdee + ' kcal';
+  $('bulk-val').textContent = bulk + ' kcal';
+}
+function keyStatus(text, color) {
+  $('key-status').innerHTML = `<span style="color:var(--${color})">${esc(text)}</span>`;
+}
+// 欄位清空或填 0 時沿用原本的值，不會存進錯的數字
+function readFields(prefix, keys, current) {
+  const next = { ...current };
+  keys.forEach(k => { const v = parseFloat($(prefix + k).value); if (v > 0) next[k] = v; });
+  return next;
+}
+
+on({
+  'save-goals': async () => saveGoals(readFields('g-', GOAL_KEYS, await getGoals())),
+  'save-profile': async () => {
+    const profile = readFields('p-', PROFILE_KEYS, await getProfile());
+    await saveProfile(profile);
+    renderEnergy(profile);
+  },
+  'save-key': async () => {
+    const input = $('gemini-key-input');
+    const key = input.value.trim();
+    if (!key || key.includes('•')) { showToast('請貼上你的 API Key'); return; }
+    await saveGeminiKey(key);
+    input.value = '';
+    input.type = 'password';
+    keyStatus('✅ API Key 已儲存（僅存於本裝置）', 'accent');
+    showToast('✅ Gemini API Key 已儲存');
+  },
+  'clear-key': async () => {
+    await clearGeminiKey();
+    $('gemini-key-input').value = '';
+    keyStatus('已清除，請重新輸入', 'text3');
+    showToast('已清除 API Key');
+  },
+  'toggle-key': () => {
+    const input = $('gemini-key-input');
+    input.type = input.type === 'password' ? 'text' : 'password';
+  },
+  'test-key': async () => {
+    const key = await getGeminiKey();
+    if (!key) { showToast('請先儲存 API Key'); return; }
+    keyStatus('⏳ 測試中...', 'text3');
+    try {
+      await testKey(key);
+      keyStatus('✅ Key 有效，API 連線正常！', 'accent');
+    } catch (err) {
+      keyStatus('❌ ' + err.message, 'danger');
+    }
+  },
+});

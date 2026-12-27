@@ -1,0 +1,64 @@
+/* 運動頁、運動種類頁、報告新增區塊 */
+.field-row{display:flex;align-items:center;gap:10px}
+.field-row-label{flex:1;font-size:13px;color:var(--text2);line-height:1.5}
+.field-note{font-size:11px;color:var(--text3)}
+.last-record{font-size:12px;color:var(--accent);background:var(--accent-light);border-radius:var(--r-sm);padding:9px 12px;margin-bottom:12px;line-height:1.5}
+.last-record.none{color:var(--text3);background:var(--surface2)}
+.set-row{display:grid;grid-template-columns:24px 1fr 1fr 34px;gap:8px;align-items:center;margin-bottom:8px}
+.set-head{font-size:11px;font-weight:700;color:var(--text3);margin-bottom:5px}
+.set-no{font-size:13px;font-weight:700;color:var(--text3);text-align:center}
+.set-row .food-action-btn{width:34px;height:38px}
+.set-row .food-action-btn:disabled{opacity:0.3}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.workout-sets{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.6}
+.chart-value{font-size:9px;color:var(--text2);white-space:nowrap}
+.chart-empty{font-size:12px;color:var(--text3);padding:12px 0;text-align:center}
+.hbar-row{display:grid;grid-template-columns:40px 1fr 44px;gap:10px;align-items:center;margin-bottom:9px;font-size:12px;color:var(--text2)}
+.hbar-track{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.hbar-fill{height:100%;background:var(--accent-mid);border-radius:0 4px 4px 0}
+.hbar-num{text-align:right;font-weight:700;color:var(--text)}
+.hbar-num.zero{color:var(--text3);font-weight:400}
+.chart-bar{max-width:44px}
+
+/* 月曆 */
+.calendar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 10px 10px}
+.calendar .date-nav{padding:12px 6px 8px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-dow{font-size:11px;font-weight:600;color:var(--text3);text-align:center;padding:4px 0}
+.cal-day{border:none;background:none;font-family:var(--font);padding:3px 0 0;height:50px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--text)}
+.cal-num{width:29px;height:29px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.cal-day.today .cal-num{color:var(--accent);font-weight:800;box-shadow:inset 0 0 0 1.5px var(--accent-mid)}
+.cal-day.active .cal-num{background:var(--text);color:#fff;box-shadow:none}
+.cal-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;width:38px}
+.cal-dot{width:7px;height:7px;border-radius:50%}
+
+/* 類別按鈕與當日紀錄 */
+.category-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px}
+.category-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;border-radius:var(--r);border:1.5px solid var(--border);background:var(--surface);font-family:var(--font);font-size:12px;font-weight:600;color:var(--text2)}
+.category-btn .icon{font-size:22px;line-height:1.2}
+.category-btn .bar{width:22px;height:4px;border-radius:2px;margin-top:2px}
+.category-btn.active{color:var(--text);font-weight:800}
+.note-input{resize:none;line-height:1.5;display:block}
+.day-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;font-size:13px;font-weight:700}
+.day-summary{font-size:11px;font-weight:400;color:var(--text2);text-align:right}
+.color-bar{width:4px;align-self:stretch;border-radius:2px;flex-shrink:0}
+.workout-note{font-size:12px;color:var(--text2);margin-top:5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* 運動種類設定 */
+.page-hint{font-size:12px;color:var(--text2);padding:14px 18px 0;line-height:1.5}
+.category-head{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.category-head .name{flex:1}
+.color-btn{display:flex;align-items:center;gap:7px;border:1px solid var(--border2);background:var(--surface);border-radius:var(--r-full);padding:6px 12px 6px 7px;font-family:var(--font);font-size:12px;color:var(--text2)}
+.color-btn i{width:20px;height:20px;border-radius:50%}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+.swatch{height:36px;border-radius:var(--r-sm);border:none;color:#fff;font-size:15px;font-weight:800}
+.category-body{margin-top:14px;border-top:1px solid var(--border);padding-top:14px}
+.inline-add{display:flex;gap:8px;margin-bottom:12px}
+.inline-add .form-input{flex:1;min-width:0}
+.inline-add .btn{flex-shrink:0}
+.chip-group{margin-bottom:12px}
+.chip-group-name{font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;background:var(--surface2);border-radius:var(--r-full);font-size:13px;padding-left:12px}
+.chip button{border:none;background:none;color:var(--text3);font-size:13px;padding:8px 11px 8px 8px}
+#page-workout .form-label{text-transform:none}

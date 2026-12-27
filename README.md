@@ -1,0 +1,31 @@
+# nutrition-tracker
+
+增肌用的飲食與運動紀錄 App。純 HTML / CSS / JavaScript，不需要安裝或打包。
+
+## 在電腦上預覽
+
+不能直接雙擊 `index.html`（瀏覽器會擋下模組檔案），要先開一個本機伺服器：
+
+```
+cd 專案資料夾
+python3 -m http.server 8000
+```
+
+再用瀏覽器開 http://localhost:8000
+
+## 檔案結構
+
+| 位置 | 負責什麼 |
+|---|---|
+| `index.html` | 頁面骨架 |
+| `css/` | `style.css` 共用樣式、`workout.css` 運動、運動種類與報告 |
+| `js/main.js` | 啟動、跨日檢查 |
+| `js/config.js` | 預設值與常數 |
+| `js/state.js` | 目前頁面、選取日期 |
+| `js/logic/` | 純計算：日期、營養、運動 |
+| `js/data/` | 資料讀寫，只有 `storage.js` 會碰 localStorage；`migrate.js` 轉換舊格式的運動紀錄 |
+| `js/services/` | 外部 API（Gemini 辨識） |
+| `js/ui/` | 各頁畫面，一頁一個檔案 |
+| `backup/` | 拆檔前的原始版本 |
+
+之後接 Supabase，主要改 `js/data/` 裡的函式內容。
