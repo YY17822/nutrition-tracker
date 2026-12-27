@@ -6,6 +6,7 @@ import { getFoodLogs, addFoodLog, deleteFoodLog, getCommonFoods } from '../data/
 import { fmt, kcalFromMacros, sumFoods } from '../logic/nutrition.js';
 import { $, esc, badges, clearInputs, emptyState, numberOf, showToast } from './dom.js';
 import { on } from './events.js';
+import { confirmDelete } from './confirm.js';
 import { icon } from './icons.js';
 import { renderDateNav, browsedMonthRange } from './date-nav.js';
 
@@ -74,7 +75,7 @@ function renderFoodList(logs) {
             <div class="food-item-macros">蛋白 ${fmt(it.protein)}g・碳水 ${fmt(it.carbs)}g・脂肪 ${fmt(it.fat)}g</div>
           </div>
           <div class="food-item-cal">${Math.round(it.calories)} kcal</div>
-          <button class="food-action-btn del" data-action="delete-food" data-id="${esc(it.id)}" aria-label="刪除">${icon('trash')}</button>
+          <button class="food-action-btn del" data-action="delete-food" data-id="${esc(it.id)}" data-name="${esc(it.name)}" aria-label="刪除">${icon('trash')}</button>
         </div></div>`).join('')}
     </div>`).join('');
 }
@@ -102,7 +103,8 @@ on({
     showToast(`已加入：${name}`);
     await renderDiet();
   },
-  'delete-food': async ({ id }) => {
+  'delete-food': async ({ id, name }) => {
+    if (!await confirmDelete({ title: `刪除「${name}」？`, message: '這筆飲食紀錄刪除後無法復原。' })) return;
     await deleteFoodLog(id);
     showToast('已刪除');
     await renderDiet();

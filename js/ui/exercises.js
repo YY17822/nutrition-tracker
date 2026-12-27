@@ -6,6 +6,7 @@ import {
 } from '../data/workouts.js';
 import { $, esc, badges, showToast, themed } from './dom.js';
 import { on } from './events.js';
+import { confirmDelete } from './confirm.js';
 import { icon } from './icons.js';
 
 let openColorFor = null;       // 正在選顏色的類別
@@ -37,7 +38,7 @@ function swatches(category, categories) {
 }
 
 function chips(items, action) {
-  return `<div class="chips">${items.map(i => `<span class="chip">${esc(i.name)}<button type="button" data-action="${action}" data-id="${esc(i.id)}" aria-label="刪除${esc(i.name)}">${icon('close')}</button></span>`).join('')}</div>`;
+  return `<div class="chips">${items.map(i => `<span class="chip">${esc(i.name)}<button type="button" data-action="${action}" data-id="${esc(i.id)}" data-name="${esc(i.name)}" aria-label="刪除${esc(i.name)}">${icon('close')}</button></span>`).join('')}</div>`;
 }
 
 function addRow(id, placeholder, action) {
@@ -86,14 +87,16 @@ on({
   'pick-new-part': ({ value }) => { newMovePart = value; return renderExercises(); },
   'add-move': async () => addNamed('move-name', await getGymMoves(), name => addGymMove({ name, part: newMovePart })),
   'add-stroke': async () => addNamed('stroke-name', await getSwimStrokes(), name => addSwimStroke({ name })),
-  'delete-move': async ({ id }) => {
+  'delete-move': async ({ id, name }) => {
+    if (!await confirmDelete({ title: `刪除「${name}」？`, message: '之後新增紀錄時不會再出現這個動作，過去的紀錄會保留。' })) return;
     await deleteGymMove(id);
-    showToast('已刪除，過去的紀錄會保留');
+    showToast('已刪除');
     await renderExercises();
   },
-  'delete-stroke': async ({ id }) => {
+  'delete-stroke': async ({ id, name }) => {
+    if (!await confirmDelete({ title: `刪除「${name}」？`, message: '之後新增紀錄時不會再出現這個泳式，過去的紀錄會保留。' })) return;
     await deleteSwimStroke(id);
-    showToast('已刪除，過去的紀錄會保留');
+    showToast('已刪除');
     await renderExercises();
   },
 });

@@ -22,6 +22,11 @@ export async function getCommonFoods() { return read(COMMON, DEFAULT_COMMON_FOOD
 export async function addCommonFood(food) {
   write(COMMON, [...read(COMMON, DEFAULT_COMMON_FOODS), { id: newId(), ...food }]);
 }
+// ids：新的順序
+export async function reorderCommonFoods(ids) {
+  const foods = read(COMMON, DEFAULT_COMMON_FOODS);
+  write(COMMON, [...foods].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)));
+}
 export async function deleteCommonFood(id) {
   write(COMMON, read(COMMON, DEFAULT_COMMON_FOODS).filter(f => f.id !== id));
 }

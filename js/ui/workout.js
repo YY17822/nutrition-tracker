@@ -11,6 +11,7 @@ import { fmt } from '../logic/nutrition.js';
 import { categoriesByDate, formatSets, metCalories, parseDraftSets, summarizeWorkouts } from '../logic/workout.js';
 import { $, esc, badges, clearInputs, emptyState, numberOf, showToast, themed } from './dom.js';
 import { on } from './events.js';
+import { confirmDelete } from './confirm.js';
 import { icon } from './icons.js';
 import { renderCalendar } from './calendar.js';
 import { browsedMonthRange } from './date-nav.js';
@@ -153,7 +154,7 @@ function renderList(logs) {
           <div class="workout-sets">${detailOf(l, c)}</div>
           ${l.note ? `<div class="workout-note">${esc(l.note)}</div>` : ''}
         </div>
-        <button class="food-action-btn del" data-action="delete-workout" data-id="${esc(l.id)}" aria-label="刪除">${icon('trash')}</button>
+        <button class="food-action-btn del" data-action="delete-workout" data-id="${esc(l.id)}" data-name="${esc(l.name)}" aria-label="刪除">${icon('trash')}</button>
       </div></div>`;
   }).join('');
 }
@@ -228,7 +229,8 @@ on({
     showToast(`已加入：${log.name}`);
     await renderWorkout();
   },
-  'delete-workout': async ({ id }) => {
+  'delete-workout': async ({ id, name }) => {
+    if (!await confirmDelete({ title: `刪除「${name}」？`, message: '這筆運動紀錄刪除後無法復原。' })) return;
     await deleteWorkoutLog(id);
     showToast('已刪除');
     await renderWorkout();

@@ -108,6 +108,7 @@
       </div>
       <div class="section">
         <div class="section-label">已儲存食物</div>
+        <div class="field-note" id="common-sort-hint">長按後上下拖移可調整順序，飲食頁的快速加入也會跟著變。</div>
         <div id="common-food-list"></div>
       </div>
     </div>
@@ -309,6 +310,19 @@
     <div class="qty-row" id="qm-qty"></div>
     <div class="calc-kcal" id="qm-preview"></div>
     <button class="btn btn-primary" data-action="quick-confirm">加入今日</button>
+  </div></div>
+</div>
+
+<!-- 刪除確認視窗 -->
+<div class="modal-overlay" id="confirm-modal" data-action="confirm-backdrop" style="z-index:80">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message"><div class="modal-scroll">
+    <div class="modal-handle"></div>
+    <div class="modal-title confirm-title" id="confirm-title"></div>
+    <p class="confirm-message" id="confirm-message"></p>
+    <div class="ai-btn-row">
+      <button class="btn btn-secondary" id="confirm-no" data-action="confirm-no">取消</button>
+      <button class="btn btn-danger" id="confirm-yes" data-action="confirm-yes">刪除</button>
+    </div>
   </div></div>
 </div>
 

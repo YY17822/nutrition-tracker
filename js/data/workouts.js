@@ -26,8 +26,12 @@ export async function saveCategoryColors(colors) {
 }
 
 export async function getGymMoves() { return read(MOVES, DEFAULT_GYM_MOVES); }
+// 刪掉後又加回同名動作時，沿用舊紀錄的 id，「上次成績」和進步圖才接得上
 export async function addGymMove(move) {
-  write(MOVES, [...read(MOVES, DEFAULT_GYM_MOVES), { id: newId(), ...move }]);
+  const moves = read(MOVES, DEFAULT_GYM_MOVES);
+  const past = read(LOGS, []).filter(l => l.category === GYM && l.name === move.name
+    && !moves.some(m => m.id === l.exerciseId)).at(-1);
+  write(MOVES, [...moves, { id: past?.exerciseId || newId(), ...move }]);
 }
 export async function deleteGymMove(id) {
   write(MOVES, read(MOVES, DEFAULT_GYM_MOVES).filter(m => m.id !== id));

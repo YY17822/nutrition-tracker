@@ -187,3 +187,14 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 .segmented{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;background:var(--surface2);border-radius:var(--r-full)}
 .segmented button{min-height:42px;border-radius:var(--r-full);font-size:15px;color:var(--text2)}
 .segmented button.active{background:var(--accent);color:var(--on-accent);font-weight:600}
+
+/* 刪除確認 */
+.confirm-title{margin-bottom:8px;overflow-wrap:anywhere}
+.confirm-message{font-size:15px;line-height:1.6;color:var(--text2)}
+.btn-danger{background:var(--danger-fill);color:#fff}
+
+/* 長按拖移排序 */
+#common-food-list{position:relative}
+#common-food-list .common-food-item{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:var(--bg)}
+.sorting .common-food-item{transition:transform .18s ease}
+#common-food-list .common-food-item.dragging{transition:none;position:relative;z-index:2;background:var(--surface);border-color:transparent;border-radius:var(--r-sm);box-shadow:0 0 0 10px var(--surface),0 10px 24px 8px rgba(0,0,0,.28);cursor:grabbing}

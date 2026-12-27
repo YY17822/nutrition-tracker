@@ -4,6 +4,7 @@ import { calcEnergy } from '../logic/nutrition.js';
 import { testKey } from '../services/gemini.js';
 import { $, esc, showToast } from './dom.js';
 import { on } from './events.js';
+import { confirmDelete } from './confirm.js';
 import { renderThemeSelect } from './theme.js';
 
 const GOAL_KEYS = ['protein', 'carbs', 'fat', 'calories'];
@@ -53,6 +54,8 @@ on({
     showToast('Gemini API Key 已儲存');
   },
   'clear-key': async () => {
+    if (!await getGeminiKey()) { showToast('目前沒有儲存 API Key'); return; }
+    if (!await confirmDelete({ title: '清除 API Key？', message: '清除後要重新貼上 Key，才能使用拍照辨識。', action: '清除' })) return;
     await clearGeminiKey();
     $('gemini-key-input').value = '';
     keyStatus('已清除，請重新輸入', 'text3');
