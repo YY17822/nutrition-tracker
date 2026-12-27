@@ -1,5 +1,5 @@
 // 設定頁：營養目標、個人資料、Gemini API Key
-import { getGoals, saveGoals, getProfile, saveProfile, getGeminiKey, saveGeminiKey, clearGeminiKey } from '../data/settings.js';
+import { getGoals, saveGoals, getProfile, saveProfile, getTheme, getGeminiKey, saveGeminiKey, clearGeminiKey } from '../data/settings.js';
 import { calcEnergy } from '../logic/nutrition.js';
 import { testKey } from '../services/gemini.js';
 import { $, esc, showToast } from './dom.js';
@@ -10,17 +10,23 @@ import { renderThemeSelect } from './theme.js';
 const GOAL_KEYS = ['protein', 'carbs', 'fat'];
 const PROFILE_KEYS = ['height', 'weight', 'age', 'activity'];
 
-export async function renderSettings() {
-  const [goals, profile, key] = await Promise.all([getGoals(), getProfile(), getGeminiKey()]);
-  GOAL_KEYS.forEach(k => { $('g-' + k).value = goals[k]; });
-  renderGoalCalories(goals);
-  PROFILE_KEYS.forEach(k => { $('p-' + k).value = profile[k]; });
-  renderEnergy(profile);
-  await renderThemeSelect();
-  $('gemini-key-input').value = '';
-  if (key) keyStatus('API Key 已設定', 'accent'); else keyStatus('尚未設定 API Key', 'text3');
+export async function loadSettings() {
+  const [goals, profile, key, theme] = await Promise.all([getGoals(), getProfile(), getGeminiKey(), getTheme()]);
+  return () => {
+    GOAL_KEYS.forEach(k => fill('g-' + k, goals[k]));
+    PROFILE_KEYS.forEach(k => fill('p-' + k, profile[k]));
+    renderGoalCalories(goals);
+    renderEnergy(profile);
+    renderThemeSelect(theme);
+    fill('gemini-key-input', '');
+    if (key) keyStatus('API Key 已設定', 'accent'); else keyStatus('尚未設定 API Key', 'text3');
+  };
 }
 
+// 正在輸入的欄位不覆蓋，避免打到一半被舊資料蓋掉
+function fill(id, value) {
+  if (document.activeElement !== $(id)) $(id).value = value;
+}
 function renderGoalCalories(goals) {
   $('g-calories').textContent = `${goals.calories.toLocaleString()} kcal`;
 }

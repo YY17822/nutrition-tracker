@@ -51,18 +51,6 @@ export async function getWorkoutLogs(from, to = from) {
 export async function getAllGymLogs() {
   return read(LOGS, []).filter(l => l.category === GYM);
 }
-// 指定日期之前，最近一次做這個動作的紀錄（含備註）
-export async function getLastRecord(exerciseId, beforeDate) {
-  const past = read(LOGS, []).filter(l => l.category === GYM && l.exerciseId === exerciseId && l.date < beforeDate);
-  if (!past.length) return null;
-  const date = past.map(l => l.date).sort().at(-1);
-  const sameDay = past.filter(l => l.date === date);
-  return {
-    date,
-    sets: sameDay.flatMap(l => l.sets || []),
-    note: sameDay.map(l => l.note).filter(Boolean).join('；'),
-  };
-}
 export async function addWorkoutLog(log) {
   write(LOGS, [...read(LOGS, []), { id: newId(), ...log }]);
 }

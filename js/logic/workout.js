@@ -81,3 +81,41 @@ export function parseDraftSets(draft) {
   }
   return sets.length ? { sets } : { error: '請至少填一組' };
 }
+
+// 新增與編輯共用：檢查輸入並整理成要存的欄位，回傳 { fields } 或 { error }
+// input 的值都是輸入框的原始文字；健身動作、日期與熱量由呼叫的地方補上
+export function buildWorkoutFields(category, input) {
+  const note = input.note.trim();
+  if (category.id === GYM) {
+    const { sets, error } = parseDraftSets(input.sets);
+    return error ? { error } : { fields: { sets, note } };
+  }
+  const fields = { name: category.label, note };
+  if (category.id === 'swim') {
+    if (!input.strokes.length) return { error: '請至少選一種泳式' };
+    fields.strokes = input.strokes;
+    fields.name = input.strokes.join('、');
+  } else if (category.nameLabel) {
+    fields.name = input.name.trim();
+    if (!fields.name) return { error: `請輸入${category.nameLabel}` };
+  }
+  const positive = text => { const n = parseFloat(text); return n > 0 ? n : null; };
+  fields.minutes = positive(input.minutes);
+  if (!fields.minutes) return { error: '請輸入運動時間' };
+  fields.distance = category.distanceUnit ? positive(input.distance) : null;
+  fields.elevation = category.elevation ? positive(input.elevation) : null;
+  return { fields };
+}
+
+// 指定日期之前，最近一次做這個動作的紀錄（含備註）；沒有就回傳 null
+export function findLastRecord(gymLogs, exerciseId, beforeDate) {
+  const past = gymLogs.filter(l => l.exerciseId === exerciseId && l.date < beforeDate);
+  if (!past.length) return null;
+  const date = past.map(l => l.date).sort().at(-1);
+  const sameDay = past.filter(l => l.date === date);
+  return {
+    date,
+    sets: sameDay.flatMap(l => l.sets),
+    note: sameDay.map(l => l.note).filter(Boolean).join('；'),
+  };
+}

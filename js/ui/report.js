@@ -7,24 +7,33 @@ import { fmt, summarizeDiet } from '../logic/nutrition.js';
 import { exerciseProgress, setsByPart, summarizeWorkouts, volumeByDate } from '../logic/workout.js';
 import { $, esc } from './dom.js';
 import { on } from './events.js';
+import { refreshPage } from './nav.js';
 
 let progressId = null;
 
-export async function renderReport() {
+export async function loadReport() {
   const dates = lastNDates(7);
   const range = [dates[0], dates.at(-1)];
-  const [goals, foods, workouts, sessions] = await Promise.all([
-    getGoals(), getFoodLogs(...range), getWorkoutLogs(...range), getSessions(...range),
+  const [goals, foods, workouts, sessions, gymLogs] = await Promise.all([
+    getGoals(), getFoodLogs(...range), getWorkoutLogs(...range), getSessions(...range), getAllGymLogs(),
   ]);
+  return () => {
+    renderDietReport(summarizeDiet(dates, foods, goals));
+    renderWorkoutReport(dates, workouts, sessions);
+    renderProgress(gymLogs);
+  };
+}
 
-  const diet = summarizeDiet(dates, foods, goals);
+function renderDietReport(diet) {
   $('stat-grid').innerHTML = statCards([
     ['平均熱量', diet.avgCalories, 'kcal/天'], ['平均蛋白質', diet.avgProtein, 'g/天'],
     ['蛋白質達標率', diet.proteinRate, '%'], ['熱量達標率', diet.calorieRate, '%'],
   ]);
   $('cal-chart').innerHTML = bars(diet.days.map(d => ({ label: dowOf(d.date), value: Math.round(d.calories) })), 'calories');
   $('prot-chart').innerHTML = bars(diet.days.map(d => ({ label: dowOf(d.date), value: Math.round(d.protein) })), 'protein');
+}
 
+function renderWorkoutReport(dates, workouts, sessions) {
   const w = summarizeWorkouts(workouts, sessions);
   $('workout-stat-grid').innerHTML = statCards([
     ['訓練天數', w.trainingDays, '天'], ['總組數', w.setCount, '組'],
@@ -33,7 +42,6 @@ export async function renderReport() {
   ]);
   $('volume-chart').innerHTML = bars(volumeByDate(dates, workouts).map(d => ({ label: dowOf(d.date), value: Math.round(d.volume) })), 'volume');
   renderParts(setsByPart(workouts));
-  await renderProgress();
 }
 
 function statCards(rows) {
@@ -57,8 +65,7 @@ function renderParts(parts) {
       <span class="hbar-num ${p.count ? '' : 'zero'}">${p.count} 組</span></div>`).join('');
 }
 
-async function renderProgress() {
-  const logs = await getAllGymLogs();
+function renderProgress(logs) {
   const names = new Map(logs.map(l => [l.exerciseId, l.name]));
   $('progress-select').hidden = !names.size;
   if (!names.size) {
@@ -76,4 +83,4 @@ async function renderProgress() {
   $('progress-chart').innerHTML = bars(points.map(p => ({ label: shortDate(p.date), value: p.value })), 'volume');
 }
 
-on({ 'progress-select': (_, el) => { progressId = el.value; return renderProgress(); } });
+on({ 'progress-select': (_, el) => { progressId = el.value; return refreshPage(); } });

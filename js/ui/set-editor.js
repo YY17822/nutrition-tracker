@@ -1,5 +1,5 @@
 // 健身組別輸入（重量 × 次數），新增紀錄與編輯視窗共用
-// const editor = createSetEditor('容器 id')；editor.reset(sets) 填入內容，editor.sets 取得輸入
+// const editor = createSetEditor('容器 id')；editor.reset(sets) 填入內容，editor.clear() 清空，editor.sets 取得輸入
 import { $, esc } from './dom.js';
 import { on } from './events.js';
 import { icon } from './icons.js';
@@ -12,9 +12,10 @@ export function createSetEditor(id) {
     sets: [blank()],
     reset(sets) {
       // 重量 0 是徒手，輸入框留白
-      editor.sets = sets?.length ? sets.map(s => ({ weight: s.weight || '', reps: s.reps })) : [blank()];
+      editor.sets = sets.map(s => ({ weight: s.weight || '', reps: s.reps }));
       editor.render();
     },
+    clear() { editor.sets = [blank()]; },
     render() {
       $(id).innerHTML = editor.sets.map((s, i) => `<div class="set-row">
           <span class="set-no">${i + 1}</span>

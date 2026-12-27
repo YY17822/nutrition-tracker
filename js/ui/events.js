@@ -4,16 +4,22 @@
 import { showToast } from './dom.js';
 
 const handlers = {};
+const running = new WeakSet(); // 還在處理中的按鈕
 export function on(map) { Object.assign(handlers, map); }
 
 async function dispatch(attr, event) {
   const el = event.target.closest?.(`[data-${attr}]`);
   if (!el) return;
+  const isClick = attr === 'action';
+  if (isClick && running.has(el)) return; // 連點時只處理一次，避免重複存檔
+  if (isClick) running.add(el);
   try {
     await handlers[el.dataset[attr]](el.dataset, el, event);
   } catch (err) {
     console.error(err);
     showToast(err.message || '發生錯誤');
+  } finally {
+    if (isClick) running.delete(el);
   }
 }
 

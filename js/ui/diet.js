@@ -8,17 +8,20 @@ import { $, esc, badges, clearInputs, emptyState, numberOf, showToast } from './
 import { on } from './events.js';
 import { confirmDelete } from './confirm.js';
 import { icon } from './icons.js';
+import { refreshPage } from './nav.js';
 import { renderDateNav, browsedMonthRange } from './date-nav.js';
 
-export async function renderDiet() {
+export async function loadDiet() {
   const [goals, logs, monthLogs, commonFoods] = await Promise.all([
     getGoals(), getFoodLogs(state.selectedDate), getFoodLogs(...browsedMonthRange()), getCommonFoods(),
   ]);
-  renderNutCards(sumFoods(logs), goals);
-  renderDateNav('diet-dates', new Set(monthLogs.map(l => l.date)));
-  renderQuickRow(commonFoods);
-  renderMeals();
-  renderFoodList(logs);
+  return () => {
+    renderNutCards(sumFoods(logs), goals);
+    renderDateNav('diet-dates', new Set(monthLogs.map(l => l.date)));
+    renderQuickRow(commonFoods);
+    renderMeals();
+    renderFoodList(logs);
+  };
 }
 
 // 熱量是槓片圓環，三大營養素是右側的橫條
@@ -104,12 +107,12 @@ on({
     clearInputs('f-name', 'f-protein', 'f-carbs', 'f-fat');
     $('calc-kcal-val').textContent = '0 kcal';
     showToast(`已加入：${name}`);
-    await renderDiet();
+    await refreshPage();
   },
   'delete-food': async ({ id, name }) => {
     if (!await confirmDelete({ title: `刪除「${name}」？`, message: '這筆飲食紀錄刪除後無法復原。' })) return;
     await deleteFoodLog(id);
     showToast('已刪除');
-    await renderDiet();
+    await refreshPage();
   },
 });

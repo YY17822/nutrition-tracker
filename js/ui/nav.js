@@ -12,10 +12,12 @@ const PAGES = [
   { id: 'report', label: '報告', title: '紀錄報告' },
   { id: 'settings', label: '設定', title: '設定' },
 ];
-let renderers = {};
+let loaders = {};
+let latest = 0;
 
-export function initNav(pageRenderers) {
-  renderers = pageRenderers;
+// pageLoaders：{ 頁面 id: async 函式 }，函式載入資料後回傳「畫出來」的函式
+export function initNav(pageLoaders) {
+  loaders = pageLoaders;
   $('bottom-nav').innerHTML = PAGES.map(p =>
     `<button class="nav-item" id="nav-${p.id}" data-action="go" data-page="${p.id}">${icon(p.id)}<span>${p.label}</span></button>`
   ).join('');
@@ -36,7 +38,13 @@ export async function switchPage(id) {
   await refreshPage();
 }
 
-export async function refreshPage() { await renderers[state.currentPage](); }
+// 重新載入並畫出目前頁面。連續觸發時，較早但較慢回來的結果會被丟棄，
+// 畫面不會顯示到別天的資料
+export async function refreshPage() {
+  const mine = ++latest;
+  const draw = await loaders[state.currentPage]();
+  if (mine === latest) draw();
+}
 
 // 只捲動導覽列本身，讓選中的按鈕盡量置中
 function centerNavItem(item) {

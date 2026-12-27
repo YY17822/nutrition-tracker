@@ -14,8 +14,7 @@ function applyTheme(theme) {
   document.querySelector('meta[name="theme-color"]').content = bg;
 }
 
-export async function renderThemeSelect() {
-  const theme = await getTheme();
+export function renderThemeSelect(theme) {
   $('theme-select').innerHTML = OPTIONS.map(([value, label]) =>
     `<button type="button" class="${value === theme ? 'active' : ''}" aria-pressed="${value === theme}" data-action="pick-theme" data-value="${value}">${label}</button>`).join('');
 }
@@ -24,7 +23,7 @@ on({
   'pick-theme': async ({ value }) => {
     await saveTheme(value);
     applyTheme(value);
-    await renderThemeSelect();
+    renderThemeSelect(value);
   },
 });
 // 手機切換深淺色時，「跟隨系統」立即更新

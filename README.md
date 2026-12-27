@@ -30,3 +30,9 @@ python3 -m http.server 8000
 | `backup/` | 拆檔前的原始版本 |
 
 之後接 Supabase，主要改 `js/data/` 裡的函式內容。
+
+## 寫法約定
+
+- **頁面**：每頁匯出一個 `loadXxx()`，先載入資料，再回傳「畫出來」的函式。資料改變後呼叫 `refreshPage()`，由 `nav.js` 確保只畫最新的結果。
+- **事件**：HTML 寫 `data-action="名稱"`，頁面用 `on({ 名稱() {} })` 登記。同一個按鈕處理完之前不會重複執行。
+- **運動欄位**：新增和編輯共用 `ui/workout-form.js`，檢查規則在 `logic/workout.js` 的 `buildWorkoutFields`。

@@ -8,24 +8,24 @@ import { todayStr } from './logic/date.js';
 import { startEvents } from './ui/events.js';
 import { fillIcons } from './ui/icons.js';
 import { initNav, switchPage, refreshPage } from './ui/nav.js';
-import { renderDiet } from './ui/diet.js';
-import { renderCommonFoods } from './ui/common-foods.js';
-import { renderWorkout } from './ui/workout.js';
-import { renderExercises } from './ui/exercises.js';
-import { renderReport } from './ui/report.js';
-import { renderSettings } from './ui/settings.js';
+import { loadDiet } from './ui/diet.js';
+import { loadCommonFoods } from './ui/common-foods.js';
+import { loadWorkout } from './ui/workout.js';
+import { loadExercises } from './ui/exercises.js';
+import { loadReport } from './ui/report.js';
+import { loadSettings } from './ui/settings.js';
 import { migrateWorkouts } from './data/migrate.js';
 
 migrateWorkouts();
 
 fillIcons();
 initNav({
-  diet: renderDiet,
-  common: renderCommonFoods,
-  workout: renderWorkout,
-  exercises: renderExercises,
-  report: renderReport,
-  settings: renderSettings,
+  diet: loadDiet,
+  common: loadCommonFoods,
+  workout: loadWorkout,
+  exercises: loadExercises,
+  report: loadReport,
+  settings: loadSettings,
 });
 startEvents();
 
