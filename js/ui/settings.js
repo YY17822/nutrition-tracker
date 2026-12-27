@@ -4,6 +4,7 @@ import { calcEnergy } from '../logic/nutrition.js';
 import { testKey } from '../services/gemini.js';
 import { $, esc, showToast } from './dom.js';
 import { on } from './events.js';
+import { renderThemeSelect } from './theme.js';
 
 const GOAL_KEYS = ['protein', 'carbs', 'fat', 'calories'];
 const PROFILE_KEYS = ['height', 'weight', 'age', 'activity'];
@@ -13,6 +14,7 @@ export async function renderSettings() {
   GOAL_KEYS.forEach(k => { $('g-' + k).value = goals[k]; });
   PROFILE_KEYS.forEach(k => { $('p-' + k).value = profile[k]; });
   renderEnergy(profile);
+  await renderThemeSelect();
   $('gemini-key-input').value = '';
   if (key) keyStatus('API Key 已設定', 'accent'); else keyStatus('尚未設定 API Key', 'text3');
 }

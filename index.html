@@ -12,6 +12,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<script>
+// 在畫面出現前先套用主題，避免閃一下。切換的邏輯在 js/ui/theme.js
+(function () {
+  var t = '';
+  try { t = JSON.parse(localStorage.getItem('theme')) || 'dark'; } catch (e) {}
+  if (t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) {
+    document.documentElement.dataset.theme = 'light';
+    document.querySelector('meta[name="theme-color"]').content = '#eceef1';
+    document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default';
+  }
+})();
+</script>
+<link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/workout.css">
 <script type="module" src="js/main.js"></script>
@@ -194,6 +207,10 @@
 
     <!-- 設定 -->
     <div class="page hidden" id="page-settings">
+      <div class="settings-card">
+        <div class="settings-card-title">外觀</div>
+        <div class="segmented" id="theme-select" role="group" aria-label="外觀"></div>
+      </div>
       <div class="settings-card">
         <div class="settings-card-title">每日營養目標</div>
         <div class="settings-row">

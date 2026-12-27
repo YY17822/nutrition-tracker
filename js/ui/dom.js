@@ -5,6 +5,9 @@ export const $ = id => document.getElementById(id);
 export function esc(value) {
   return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+// 類別顏色以深色版色碼儲存；亮色主題有對應版本時自動換用（見 css/theme.css）
+export function themed(color) { return `var(--c-${color.slice(1)}, ${color})`; }
+
 export function numberOf(id) { return parseFloat($(id).value) || 0; }
 export function clearInputs(...ids) { ids.forEach(id => { $(id).value = ''; }); }
 

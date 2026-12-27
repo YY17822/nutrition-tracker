@@ -4,7 +4,7 @@ import {
   getCategories, saveCategoryColors, getGymMoves, addGymMove, deleteGymMove,
   getSwimStrokes, addSwimStroke, deleteSwimStroke,
 } from '../data/workouts.js';
-import { $, esc, badges, showToast } from './dom.js';
+import { $, esc, badges, showToast, themed } from './dom.js';
 import { on } from './events.js';
 import { icon } from './icons.js';
 
@@ -17,8 +17,8 @@ export async function renderExercises() {
   const [categories, moves, strokes] = await Promise.all([getCategories(), getGymMoves(), getSwimStrokes()]);
   const bodies = { [GYM]: gymBody(moves), swim: swimBody(strokes) };
   $('category-cards').innerHTML = categories.map(c => `<div class="settings-card">
-      <div class="category-head"><span style="color:${c.color}">${icon(c.id)}</span><span class="name">${c.label}</span>
-        <button type="button" class="color-btn" data-action="toggle-colors" data-id="${c.id}" aria-expanded="${openColorFor === c.id}"><i style="background:${c.color}"></i>顏色</button>
+      <div class="category-head"><span style="color:${themed(c.color)}">${icon(c.id)}</span><span class="name">${c.label}</span>
+        <button type="button" class="color-btn" data-action="toggle-colors" data-id="${c.id}" aria-expanded="${openColorFor === c.id}"><i style="background:${themed(c.color)}"></i>顏色</button>
       </div>
       ${openColorFor === c.id ? swatches(c, categories) : ''}
       ${bodies[c.id] ? `<div class="category-body">${bodies[c.id]}</div>` : ''}
@@ -31,7 +31,7 @@ function swatches(category, categories) {
   return `<div class="swatches">${CATEGORY_COLORS.map((color, i) => {
     const owner = categories.find(c => c.color === color);
     const mark = owner?.id === category.id ? '✓' : owner ? owner.label[0] : '';
-    return `<button type="button" class="swatch" style="background:${color}" data-action="pick-color" data-id="${category.id}" data-color="${color}" aria-label="顏色 ${i + 1}${owner ? `，${owner.label}使用中` : ''}">${mark}</button>`;
+    return `<button type="button" class="swatch" style="background:${themed(color)}" data-action="pick-color" data-id="${category.id}" data-color="${color}" aria-label="顏色 ${i + 1}${owner ? `，${owner.label}使用中` : ''}">${mark}</button>`;
   }).join('')}</div>
   <div class="field-note" style="margin-top:8px">有字的顏色正被其他類別使用，選了會互相交換。</div>`;
 }

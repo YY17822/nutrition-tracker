@@ -1,7 +1,7 @@
 // 運動頁的月曆：有運動的日子，日期外圈顯示該類別的顏色（多種運動就平分一圈）
 import { state } from '../state.js';
 import { DOWS, monthDates, todayStr } from '../logic/date.js';
-import { $ } from './dom.js';
+import { $, themed } from './dom.js';
 import { icon } from './icons.js';
 
 // 一種顏色是完整一圈；多種顏色平分，中間留小縫
@@ -23,7 +23,7 @@ export function renderCalendar(containerId, done, categories) {
     const cls = ['cal-day', date === state.selectedDate && 'active', date === today && 'today'].filter(Boolean).join(' ');
     const label = `${Number(date.slice(8))} 日${did.length ? '，' + did.map(c => c.label).join('、') : ''}`;
     return `<button type="button" class="${cls}" data-action="pick-date" data-date="${date}" aria-label="${label}">
-      <span class="cal-ring" style="${ringStyle(did.map(c => c.color))}"><span class="cal-num">${Number(date.slice(8))}</span></span></button>`;
+      <span class="cal-ring" style="${ringStyle(did.map(c => themed(c.color)))}"><span class="cal-num">${Number(date.slice(8))}</span></span></button>`;
   }).join('');
   $(containerId).innerHTML = `
     <div class="date-nav">

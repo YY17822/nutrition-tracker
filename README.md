@@ -18,7 +18,7 @@ python3 -m http.server 8000
 | 位置 | 負責什麼 |
 |---|---|
 | `index.html` | 頁面骨架 |
-| `css/` | `style.css` 共用樣式、`workout.css` 運動、運動種類與報告 |
+| `css/` | `theme.css` 深色與亮色的配色、`style.css` 共用樣式、`workout.css` 運動、運動種類與報告 |
 | `js/main.js` | 啟動、跨日檢查 |
 | `js/config.js` | 預設值與常數 |
 | `js/state.js` | 目前頁面、選取日期 |

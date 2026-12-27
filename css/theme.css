@@ -1,0 +1,26 @@
+/* 主題顏色。深色是預設，<html data-theme="light"> 時改用亮色。
+   要調整配色只需要改這個檔案。 */
+:root{
+  color-scheme:dark;
+  --bg:#1b1e23;--surface:#262a31;--surface2:#343943;--border:#363b45;
+  --text:#f3f2ee;--text2:#b4bac4;--text3:#959da9;
+  --accent:#f3f2ee;--on-accent:#1b1e23;--on-color:#1b1e23;
+  --protein:#f0504a;--carbs:#4c8dff;--fat:#f5c63c;
+  --danger:#ff8a80;--danger-light:#452b2d;
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23b4bac4' stroke-width='1.8'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  --r:20px;--r-sm:12px;--r-full:999px;
+  --font:'Barlow','PingFang TC','Noto Sans TC','Noto Sans CJK TC',system-ui,sans-serif;
+  --num:'Barlow Condensed','Barlow','PingFang TC','Noto Sans CJK TC',system-ui,sans-serif;
+}
+
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#eceef1;--surface:#ffffff;--surface2:#e2e5ea;--border:#d3d7de;
+  --text:#1b1e23;--text2:#505863;--text3:#626a76;
+  --accent:#1b1e23;--on-accent:#ffffff;--on-color:#ffffff;
+  --protein:#d93a34;--carbs:#2b6fe6;--fat:#c98e00;
+  --danger:#b3261e;--danger-light:#fbe4e2;
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23505863' stroke-width='1.8'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  /* 運動類別顏色在亮色背景上的版本：--c-原色碼 */
+  --c-35c27d:#0f7a4a; --c-ff9533:#e07000; --c-4c8dff:#1a4fb0; --c-c79bff:#a45ad8; --c-96602f:#6e4510; --c-f2465f:#d42a4e; --c-8f98a5:#7c8593; --c-25b8bd:#0f8f95; --c-f5cf3d:#b98a00; --c-ff9ccb:#e0609f;
+}

@@ -9,7 +9,7 @@ import {
 import { dowOf, shortDate } from '../logic/date.js';
 import { fmt } from '../logic/nutrition.js';
 import { categoriesByDate, formatSets, metCalories, parseDraftSets, summarizeWorkouts } from '../logic/workout.js';
-import { $, esc, badges, clearInputs, emptyState, numberOf, showToast } from './dom.js';
+import { $, esc, badges, clearInputs, emptyState, numberOf, showToast, themed } from './dom.js';
 import { on } from './events.js';
 import { icon } from './icons.js';
 import { renderCalendar } from './calendar.js';
@@ -45,7 +45,7 @@ function renderCategories() {
   $('workout-categories').innerHTML = categories.map(c => {
     const active = c.id === draft.category;
     return `<button type="button" class="category-btn ${active ? 'active' : ''}" aria-pressed="${active}" data-action="pick-category" data-id="${c.id}"
-      style="--c:${c.color}"><span class="category-icon">${icon(c.id)}</span>${c.label}</button>`;
+      style="--c:${themed(c.color)}"><span class="category-icon">${icon(c.id)}</span>${c.label}</button>`;
   }).join('');
 }
 
@@ -147,7 +147,7 @@ function renderList(logs) {
     const c = categories.find(x => x.id === l.category);
     const tag = l.category === GYM ? l.part : (l.name === c.label ? '' : c.label);
     return `<div class="food-item"><div class="food-item-inner">
-        <span class="color-bar" style="background:${c.color}"></span>
+        <span class="color-bar" style="background:${themed(c.color)}"></span>
         <div class="food-item-info">
           <div class="food-item-name">${esc(l.name)} <span class="field-note">${esc(tag)}</span></div>
           <div class="workout-sets">${detailOf(l, c)}</div>
