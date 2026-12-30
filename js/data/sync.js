@@ -9,8 +9,8 @@ const PAGE = 500;
 const OVERLAP = 10000; // 每次多抓前 10 秒，避免漏掉同時寫入的資料
 const WAIT = 2000;     // 修改後等 2 秒再上傳，連續輸入只送一次
 
-// owner：手機上的資料屬於哪個帳號；cursors：每張表下載到哪裡
-const getState = () => ({ owner: null, cursors: {}, lastSyncedAt: null, ...read('sync_state', {}) });
+// owner：手機上的資料屬於哪個帳號；cursors：每張表下載到哪裡；joined：是否完整下載過
+const getState = () => ({ owner: null, cursors: {}, joined: false, lastSyncedAt: null, ...read('sync_state', {}) });
 const patchState = changes => write('sync_state', { ...getState(), ...changes });
 
 let running = null;
@@ -54,7 +54,7 @@ export function clearLocalData() {
 }
 
 export function syncNow() {
-  // 換帳號還沒確認前不同步，避免兩個帳號的資料混在一起
+  // 保險：資料屬於別的帳號時絕不同步，避免混在一起
   if (!getSession() || belongsToOther(getSession().user.id)) return Promise.resolve();
   if (running) { again = true; return running; }
   clearTimeout(timer);
@@ -72,8 +72,14 @@ async function run() {
   let changed = false;
   try {
     if (!getState().owner) patchState({ owner: userId, cursors: {} });
-    for (const table of TABLES) changed = await download(table) || changed;
-    for (const table of TABLES) await upload(table, userId);
+    // 第一次加入帳號的裝置，設定和清單以雲端為準，不會被這台的舊資料蓋掉；
+    // 只有這台才有的紀錄照樣會上傳
+    const cloudFirst = !getState().joined;
+    for (const table of TABLES) changed = await download(table, cloudFirst) || changed;
+    patchState({ joined: true });
+    const rejected = [];
+    for (const table of TABLES) rejected.push(...await upload(table, userId));
+    if (rejected.length) throw new Error(`有 ${rejected.length} 筆資料無法上傳（${rejected[0].message}），其他資料已同步`);
     error = null;
     patchState({ lastSyncedAt: new Date().toISOString() });
   } catch (err) {
@@ -84,7 +90,7 @@ async function run() {
   if (changed) onData();
 }
 
-async function download(table) {
+async function download(table, cloudFirst) {
   let cursor = getState().cursors[table.name];
   let since = cursor && new Date(Date.parse(cursor) - OVERLAP).toISOString();
   let changed = false;
@@ -92,29 +98,28 @@ async function download(table) {
   do {
     rows = await fetchChanges(table.name, since, PAGE);
     if (!rows.length) break;
-    changed = table.applyRemote(rows) || changed;
+    changed = table.applyRemote(rows, cloudFirst) || changed;
     since = rows.at(-1).synced_at;
     patchState({ cursors: { ...getState().cursors, [table.name]: since } });
   } while (rows.length === PAGE);
   return changed;
 }
 
+// 回傳內容不合規定、被雲端拒絕的錯誤；其他錯誤（沒網路、設定沒開好）直接丟出
 async function upload(table, userId) {
+  const rejected = [];
   const send = async rows => {
-    await upsert(table.name, table.conflict, rows.map(r => ({ user_id: userId, ...table.forUpload(r) })));
-    table.markUploaded(rows);
+    try {
+      await upsert(table.name, table.conflict, rows.map(r => ({ user_id: userId, ...table.forUpload(r) })));
+      table.markUploaded(rows);
+    } catch (err) {
+      if (err.status !== 400) throw err;
+      // 整批裡只要有一筆有問題就會全部退回，改成逐筆送，不讓它卡住其他資料
+      if (rows.length === 1) rejected.push(err);
+      else for (const row of rows) await send([row]);
+    }
   };
   const pending = table.pending();
-  for (let i = 0; i < pending.length; i += PAGE) {
-    const batch = pending.slice(i, i + PAGE);
-    try {
-      await send(batch);
-    } catch (err) {
-      if (err.status !== 400 || batch.length === 1) throw err;
-      // 其中有一筆內容不合規定時改成逐筆送，不讓它卡住其他資料
-      let failed = null;
-      for (const row of batch) await send([row]).catch(e => { if (e.status !== 400) throw e; failed = e; });
-      if (failed) throw failed;
-    }
-  }
+  for (let i = 0; i < pending.length; i += PAGE) await send(pending.slice(i, i + PAGE));
+  return rejected;
 }

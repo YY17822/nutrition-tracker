@@ -1,5 +1,6 @@
 // 登入畫面，以及設定頁的「雲端同步」（狀態、登出）
 import { belongsToOther, clearLocalData, getSyncStatus, syncNow } from '../data/sync.js';
+import { saveSession } from '../data/session.js';
 import { signIn, signOut } from '../services/supabase.js';
 import { $, showToast } from './dom.js';
 import { on } from './events.js';
@@ -31,14 +32,14 @@ function statusText({ syncing, error, pending, lastSyncedAt }) {
   return `已同步，上次 ${new Date(lastSyncedAt).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
 }
 
-// 這台裝置有別的帳號的資料時，確認後清除；取消就不登入
-async function switchAccount() {
+// 這台裝置有別的帳號的資料時，確認後清除；回傳 false 就不登入
+async function confirmSwitch() {
   const ok = await confirmDelete({
     title: '換成另一個帳號？',
     message: '這台裝置上有前一個帳號的資料，換帳號會先從這台裝置清除，還沒上傳的紀錄會消失。',
     action: '清除並登入',
   });
-  if (ok) clearLocalData(); else await signOut();
+  if (ok) clearLocalData();
   return ok;
 }
 
@@ -51,8 +52,9 @@ on({
     if (loginError) return;
     $('login-btn').textContent = '登入中⋯';
     try {
-      const { user } = await signIn(email, password);
-      if (belongsToOther(user.id) && !await switchAccount()) return;
+      const session = await signIn(email, password);
+      if (belongsToOther(session.user.id) && !await confirmSwitch()) return;
+      saveSession(session);
       $('login-password').value = '';
       document.activeElement?.blur?.(); // 收起手機鍵盤
       renderAccount();

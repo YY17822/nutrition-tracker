@@ -52,7 +52,8 @@ function createTable(name, { key = 'id', conflict = 'user_id,id', order = 'creat
       save(load().map(r => (times.get(r[key]) === r.updated_at ? { ...r, _dirty: false } : r)));
     },
     // 套用雲端的資料，較晚修改的為準；回傳畫面是否需要更新
-    applyRemote(remoteRows) {
+    // cloudFirst：同一筆一律以雲端為準（這台裝置第一次加入帳號時）
+    applyRemote(remoteRows, cloudFirst = false) {
       const rows = load();
       let changed = false;
       for (const remote of remoteRows) {
@@ -64,7 +65,7 @@ function createTable(name, { key = 'id', conflict = 'user_id,id', order = 'creat
         });
         const i = rows.findIndex(r => r[key] === row[key]);
         const local = rows[i];
-        if (local?._dirty && local.updated_at > row.updated_at) continue; // 手機的比較新，等上傳
+        if (!cloudFirst && local?._dirty && local.updated_at > row.updated_at) continue; // 手機的比較新，等上傳
         if (local?.updated_at !== row.updated_at) changed = true;
         if (i < 0) rows.push(row); else rows[i] = row;
       }

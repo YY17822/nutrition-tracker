@@ -7,6 +7,7 @@ const TIMEOUT = 20000;
 
 async function request(path, { token, headers, body, ...options } = {}) {
   let res;
+  let text;
   try {
     res = await fetch(SUPABASE_URL + path, {
       ...options,
@@ -19,10 +20,10 @@ async function request(path, { token, headers, body, ...options } = {}) {
       body: body && JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT),
     });
+    text = await res.text();
   } catch {
     throw Object.assign(new Error('連不上雲端，請檢查網路'), { offline: true });
   }
-  const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { /* 不是 JSON 就只看狀態碼 */ }
   if (!res.ok) {
@@ -46,18 +47,15 @@ function explain(code, status) {
 }
 
 // ─── 登入 ───
-function keepSession(data) {
-  const session = {
-    access_token: data.access_token,
-    refresh_token: data.refresh_token,
-    expires_at: Date.now() + data.expires_in * 1000,
-    user: { id: data.user.id, email: data.user.email },
-  };
-  saveSession(session);
-  return session;
-}
+const toSession = data => ({
+  access_token: data.access_token,
+  refresh_token: data.refresh_token,
+  expires_at: Date.now() + data.expires_in * 1000,
+  user: { id: data.user.id, email: data.user.email },
+});
+// 只回傳憑證，由呼叫的地方確認後再用 saveSession 保存，保存後才算登入
 export async function signIn(email, password) {
-  return keepSession(await request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } }));
+  return toSession(await request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } }));
 }
 export async function signOut() {
   const session = getSession();
@@ -66,10 +64,16 @@ export async function signOut() {
   if (session) await request('/auth/v1/logout?scope=local', { method: 'POST', token: session.access_token }).catch(() => {});
 }
 
+const cancelled = () => Object.assign(new Error('尚未登入'), { cancelled: true });
 let refreshing = null; // 同時間只更新一次憑證
 function refresh(session) {
   refreshing ??= request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh_token } })
-    .then(keepSession)
+    .then(data => {
+      if (!getSession()) throw cancelled(); // 更新途中已經登出
+      const next = toSession(data);
+      saveSession(next);
+      return next;
+    })
     .catch(err => {
       if ([400, 401, 403].includes(err.status)) {
         clearSession();
@@ -84,7 +88,7 @@ function refresh(session) {
 // ─── 資料 ───
 async function rest(path, options = {}) {
   let session = getSession();
-  if (!session) throw Object.assign(new Error('尚未登入'), { cancelled: true });
+  if (!session) throw cancelled();
   if (session.expires_at - Date.now() < 60000) session = await refresh(session);
   const call = token => request('/rest/v1/' + path, {
     ...options, token,
