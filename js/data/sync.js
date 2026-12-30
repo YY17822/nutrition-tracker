@@ -54,7 +54,8 @@ export function clearLocalData() {
 }
 
 export function syncNow() {
-  if (!getSession()) return Promise.resolve();
+  // 換帳號還沒確認前不同步，避免兩個帳號的資料混在一起
+  if (!getSession() || belongsToOther(getSession().user.id)) return Promise.resolve();
   if (running) { again = true; return running; }
   clearTimeout(timer);
   running = run().finally(() => {
@@ -70,7 +71,7 @@ async function run() {
   const userId = getSession().user.id;
   let changed = false;
   try {
-    if (getState().owner !== userId) patchState({ owner: userId, cursors: {} });
+    if (!getState().owner) patchState({ owner: userId, cursors: {} });
     for (const table of TABLES) changed = await download(table) || changed;
     for (const table of TABLES) await upload(table, userId);
     error = null;

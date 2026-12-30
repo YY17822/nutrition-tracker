@@ -14,9 +14,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
 <script>
-// 在畫面出現前先套用主題，避免閃一下。切換的邏輯在 js/ui/theme.js
+// 在畫面出現前先決定主題、要顯示登入畫面還是 App，避免閃一下。
+// 之後的切換在 js/ui/theme.js 和 js/ui/account.js
 (function () {
   var t = '';
+  try { if (localStorage.getItem('auth_session')) document.documentElement.dataset.signedIn = ''; } catch (e) {}
   try { t = JSON.parse(localStorage.getItem('theme')) || 'dark'; } catch (e) {}
   if (t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) {
     document.documentElement.dataset.theme = 'light';
@@ -31,6 +33,24 @@
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
+<!-- 登入畫面：沒登入時只看得到這裡，由 <html data-signed-in> 切換 -->
+<main id="login">
+  <form class="login-form" data-submit="sign-in">
+    <img src="icons/icon.svg" alt="" width="88" height="88">
+    <h1>增肌紀錄</h1>
+    <div class="form-group">
+      <label class="form-label" for="login-email">Email</label>
+      <input class="form-input" id="login-email" type="email" autocomplete="username" autocapitalize="none">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="login-password">密碼</label>
+      <input class="form-input" id="login-password" type="password" autocomplete="current-password">
+    </div>
+    <p class="login-error" id="login-error" role="alert" hidden></p>
+    <button class="btn btn-primary" id="login-btn" type="submit">登入</button>
+  </form>
+</main>
+
 <div id="app">
   <div class="topbar">
     <div class="topbar-title" id="page-title">增肌紀錄</div>
@@ -180,26 +200,11 @@
     <div class="page hidden" id="page-settings">
       <div class="settings-card">
         <div class="settings-card-title">雲端同步</div>
-        <form id="account-form" data-submit="sign-in">
-          <p class="account-note">登入後，紀錄會自動備份到雲端並同步到其他裝置。不登入也能照常使用。</p>
-          <div class="form-group">
-            <label class="form-label" for="account-email-input">Email</label>
-            <input class="form-input" id="account-email-input" type="email" autocomplete="username" autocapitalize="none">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="account-password">密碼</label>
-            <input class="form-input" id="account-password" type="password" autocomplete="current-password">
-          </div>
-          <p class="account-note account-error" id="account-error" hidden></p>
-          <button class="btn btn-primary" id="sign-in-btn" type="submit">登入</button>
-        </form>
-        <div id="account-info" hidden>
-          <div class="account-email" id="account-email"></div>
-          <div class="account-note" id="sync-status" aria-live="polite"></div>
-          <div class="ai-btn-row" style="margin-top:4px">
-            <button class="btn btn-secondary" data-action="sync-now">立即同步</button>
-            <button class="btn btn-secondary" data-action="sign-out">登出</button>
-          </div>
+        <div class="account-email" id="account-email"></div>
+        <div class="account-note" id="sync-status" aria-live="polite"></div>
+        <div class="ai-btn-row" style="margin-top:4px">
+          <button class="btn btn-secondary" data-action="sync-now">立即同步</button>
+          <button class="btn btn-secondary" data-action="sign-out">登出</button>
         </div>
       </div>
       <div class="settings-card">

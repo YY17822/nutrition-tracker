@@ -37,3 +37,4 @@ python3 -m http.server 8000
 - **事件**：HTML 寫 `data-action="名稱"`，頁面用 `on({ 名稱() {} })` 登記。同一個按鈕處理完之前不會重複執行。
 - **運動欄位**：新增和編輯共用 `ui/workout-form.js`，檢查規則在 `logic/workout.js` 的 `buildWorkoutFields`。
 - **資料**：一律先存手機，再由 `sync.js` 在背景上傳。刪除只做標記（`is_deleted`），才能同步到其他裝置。
+- **登入**：沒登入只顯示登入畫面。登入過就記在這台裝置，離線也能直接打開。
